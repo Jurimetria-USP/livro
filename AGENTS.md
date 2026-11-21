@@ -33,6 +33,24 @@ Em caso de divergência, siga primeiro a instrução mais recente expressamente 
 - Ao renderizar, verifique erros do Quarto, arquivos em `docs`, imagens, links, navegação e apresentação visual.
 - Uma renderização local bem-sucedida não autoriza publicação.
 
+### CSS do tema e páginas sem estilo
+
+- O Quarto grava o CSS do tema em `docs/site_libs/bootstrap/` com um hash no nome (por exemplo, `bootstrap-af376c0a….min.css`). O hash pode mudar entre máquinas e conforme os capítulos renderizados juntos, mesmo sem nenhuma alteração no tema.
+- Quando o hash muda, o Quarto apaga o CSS anterior. Toda página que não foi renderizada de novo continua apontando para o arquivo apagado e aparece sem estilo, como se estivesse corrompida. Isso aconteceu com o P5C04 em novembro de 2026.
+- Depois de renderizar o livro inteiro, todos os HTML de `docs/` devem ir para o repositório junto com o novo CSS. Não publique apenas parte deles.
+- Depois de renderizar um único capítulo, confira se o HTML gerado usa o mesmo CSS das demais páginas.
+- Antes de publicar, verifique se alguma página aponta para um CSS inexistente. A saída deve ser vazia:
+
+```bash
+for f in $(find docs -name '*.html'); do
+  grep -o 'bootstrap-[a-f0-9]*\.min\.css' "$f" | sort -u | while read c; do
+    [ -e "docs/site_libs/bootstrap/$c" ] || echo "$f -> $c"
+  done
+done
+```
+
+- Se houver página listada, renderize o livro inteiro ou ajuste a referência dessa página para o CSS existente, e informe os autores.
+
 ## Git e publicação
 
 Todas as operações Git e ações no GitHub pertencem aos autores. Não execute `git init`, `git add`, `git commit`, `git push`, `git pull`, criação ou alteração de branches, configuração de remotos, GitHub Pages ou publicação. Quando solicitado, forneça apenas as instruções para que os autores realizem essas ações.
