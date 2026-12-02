@@ -149,3 +149,11 @@ Trabalhos ainda não publicados e projetos aplicados dos autores entram apenas p
 **Decisão:** a Parte V recebe `P5C04-previsao-desfecho.qmd`, "Prever o desfecho do processo", sobre classificação com horizonte em bases com processos pendentes: atalhos e seus erros, pesos pelo inverso da probabilidade de censura, três caminhos de modelagem e avaliação com AUC, Brier e calibração corrigidos. O capítulo parte de um exemplo inventado de dez processos e usa a base simulada, que ganhou dois preditores conhecidos na distribuição. O capítulo de análise de duração passa a tratar os problemas de amostrar pelo desfecho.
 
 **Justificativa:** a pergunta sobre a chance de êxito é de classificação, mas só pode ser respondida com as ferramentas da análise de duração; o tema é previsão e avaliação de modelos, distinto do capítulo de modelos para o tempo do processo.
+
+## 2 de dezembro de 2026
+
+### Estudo de caso de medidas protetivas
+
+**Decisão:** o capítulo `P5C04-previsao-desfecho.qmd` recebe um estudo de caso sobre o tempo e o desfecho dos pedidos de medida protetiva de urgência no TJSP (2025 e 2026), com resultados agregados autorizados por José de Jesus Filho. A fonte é descrita apenas como acesso institucional aos autos, sem nomes de sistemas, tabelas ou painéis, e nenhum dado individual é publicado. Os capítulos de duração (P4C03) e de modelos (P5C03) remetem ao estudo de caso.
+
+**Justificativa:** o caso aplica o método do capítulo a dados reais, no tema do livro, e acrescenta lições que a base simulada não mostrava: a verificação da ausência de censura, o pendente como classe, a mistura de velocidade e direção no Cox por desfecho, o vazamento de informação posterior e a diferença entre o desfecho do processo e o da pessoa.

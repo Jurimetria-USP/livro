@@ -484,16 +484,118 @@ inclinacao
 
 Com seis características e 4.000 processos, a inclinação da logística com pesos é `r num(inclinacao[[2]], 2)`, e o encolhimento muda pouco as previsões. Modelos com muitas características e poucos processos tendem a ter inclinações bem menores que 1.
 
+## Estudo de caso: o pedido de medida protetiva de urgência
+
+O método deste capítulo foi aplicado aos pedidos de medida protetiva de urgência da Lei Maria da Penha (Lei 11.340/2006) no Tribunal de Justiça de São Paulo. O estudo, de José de Jesus Filho, partiu de duas perguntas que costumam ser tratadas separadamente: o que acelera ou atrasa a decisão sobre o pedido, e o que pesa no deferimento e no indeferimento. A hipótese de partida era que deferimentos e indeferimentos acontecem em momentos distintos do processo e que, por isso, tempo e desfecho não podem ser estudados um sem o outro.
+
+### Dados
+
+A unidade é o pedido de medida protetiva com vítima mulher, distribuído em 2025 e 2026 e sorteado de uma coorte de distribuições: 5.330 processos. Os autos foram obtidos por acesso institucional, porque esses processos correm em segredo de justiça; por isso, os dados não são públicos, e o livro apresenta apenas resultados agregados. As características de cada caso vêm de um questionário de 158 perguntas respondido por modelo de linguagem a partir das peças do processo e validado contra anotação humana, como descrito no capítulo "Análise de conteúdo de textos jurídicos". O tempo vai da distribuição, registrada com hora, até a primeira decisão sobre o pedido.
+
+Todos os pedidos foram coletados ao menos 62 dias depois da distribuição. Para horizontes de até 60 dias, portanto, não há censura: quem não tem decisão no horizonte está de fato pendente, e os pesos pelo inverso da probabilidade de censura valem 1. Essa ausência de censura foi verificada, e não suposta.
+
+### A composição do desfecho muda com o tempo
+
+| Tempo até a primeira decisão | Decisões | Indeferimentos |
+|---|---:|---:|
+| Até 24 horas | 3.570 | 14% |
+| 24 a 48 horas | 760 | 14% |
+| 2 a 7 dias | 550 | 21% |
+| 7 a 30 dias | 120 | 33% |
+| Mais de 30 dias | 50 | 61% |
+
+O deferimento é rápido; o indeferimento se espalha no tempo. Quem calcula a proporção de indeferimentos entre os pedidos decididos até uma data mistura um grupo rápido, quase todo deferido, com um grupo lento, em que o indeferimento pesa mais, e o resultado depende do dia em que se olha. É a armadilha da taxa entre os decididos, do capítulo "O tempo do processo: análise de duração", com dados reais.
+
+A hipótese tinha uma segunda parte: o deferimento tardio seria o que vem depois de evidência nova. Para testá-la, contaram-se as peças juntadas entre a distribuição e a decisão, excluída a primeira hora, quando o pedido chega com o boletim de ocorrência e os depoimentos. As decisões tardias são, em geral, decisões que esperaram algo: o parecer do Ministério Público, um despacho de diligência, uma petição ou um documento novo. Isso vale para os dois desfechos. Entre as decisões de 7 a 30 dias, os indeferimentos tiveram mais peças novas que os deferimentos (mediana de 9,5 contra 6), e nesta amostra essa parte da hipótese não se sustenta. A comparação é descritiva, porque condiciona no tempo até a decisão, que só se conhece no fim.
+
+### O ritmo da decisão: velocidade e direção
+
+Um modelo de Cox por desfecho, até 96 horas, mostra o que acelera a decisão. Acima de 1, o grupo é decidido mais depressa que a referência.
+
+| Fator (referência) | Grupo | Qualquer decisão | Deferimento | Indeferimento |
+|---|---|---:|---:|---:|
+| Passou pelo plantão (não) | Sim | 1,71 | 1,74 | 1,55 |
+| Manifestação do MP (favorável) | Sem manifestação | 1,60 | 1,51 | 3,36 |
+| Manifestação do MP (favorável) | Contrária | 0,77 | 0,16 | 9,29 |
+| Distribuição (dia útil, 7h às 12h) | Dia útil, 12h às 19h | 0,75 | 0,73 | 0,93* |
+| Distribuição (dia útil, 7h às 12h) | Fim de semana, feriado ou recesso | 1,14 | 1,13 | 1,28* |
+| Tipo de vara (especializada) | Única ou cumulativa | 1,18 | 1,25 | 0,87* |
+
+\* O intervalo de 95% inclui 1.
+
+O risco relatado (arma de fogo, ameaça de morte, avaliação de risco), os filhos e a matéria de família não mudam o ritmo da decisão. Esse é um achado em si: o risco relatado não acelera a apreciação do pedido.
+
+A tabela também mostra um limite do modelo de Cox por desfecho. O parecer contrário do Ministério Público "acelera" o indeferimento em 9 vezes. Não porque o juiz decida mais depressa, e sim porque o indeferimento se torna muito mais provável. No Cox por desfecho, a razão de taxas mistura velocidade e direção, como se discutiu no capítulo "Modelos para o tempo do processo". Para o conteúdo da decisão, a leitura adequada é a classificação num horizonte.
+
+### Classificação no horizonte
+
+O desenho seguiu este capítulo. Os horizontes foram 48 horas, o prazo do art. 18 da Lei 11.340/2006, e 30 dias. O rótulo tem três classes: deferido, indeferido e ainda sem decisão. O pendente é uma classe, e não um indeferimento disfarçado. Em 30 dias, 80,0% dos pedidos estavam deferidos, 14,5% indeferidos e 5,5% sem decisão; em 48 horas, 70,2%, 11,6% e 18,3%.
+
+A explicação usou regressão logística multinomial, com o efeito de cada característica expresso em pontos percentuais: a diferença média na probabilidade do desfecho quando todos os pedidos são postos no grupo e depois na referência, mantidas as demais características. Entraram apenas as características conhecidas na distribuição.
+
+| Fator (referência) | Grupo | Efeito no indeferimento em 30 dias (p.p.) | IC 95% |
+|---|---|---:|---|
+| Ameaça de morte no episódio (não) | Sim | −12,6 | −17,7 a −8,0 |
+| Delegacia do boletim (Polícia Civil) | Delegacia da mulher on-line | +9,2 | +5,8 a +13,1 |
+| Medidas pedidas (3 ou 4) | 1 ou 2 | +8,8 | +6,0 a +11,6 |
+| Pedido com matéria de família (não) | Sim | +5,3 | +2,0 a +9,1 |
+| Vítima e autor moram juntos (não) | Sim | +4,6 | +2,5 a +6,8 |
+| Tempo do fato ao pedido (mesmo dia) | Mais de 7 dias | +4,1 | +0,6 a +7,6 |
+| Passou pelo plantão (não) | Sim | −3,7 | −5,8 a −1,4 |
+| Filhos em comum (não) | Sim | +3,4 | +1,7 a +5,6 |
+| Tipo de vara (especializada) | Única ou cumulativa | −2,8 | −5,4 a −0,3 |
+
+A base de indeferimento em 30 dias é de 14,5%. A previsão, em validação cruzada de 5 partes, comparou a regressão logística e o *gradient boosting*, com e sem o parecer do Ministério Público.
+
+| Horizonte | Desfecho | Modelo | AUC sem MP | Brier escalonado sem MP | AUC com MP | Brier escalonado com MP |
+|---|---|---|---:|---:|---:|---:|
+| 48 horas | Indeferimento | Logística | 0,685 | 0,039 | 0,810 | 0,191 |
+| 48 horas | Indeferimento | *Boosting* | 0,693 | 0,045 | 0,813 | 0,205 |
+| 30 dias | Indeferimento | Logística | 0,693 | 0,054 | 0,832 | 0,314 |
+| 30 dias | Indeferimento | *Boosting* | 0,694 | 0,061 | 0,834 | 0,321 |
+| 30 dias | Deferimento | Logística | 0,748 | 0,227 | 0,857 | 0,448 |
+| 30 dias | Deferimento | *Boosting* | 0,752 | 0,233 | 0,856 | 0,455 |
+
+Três leituras. Com o que se sabe na distribuição, o indeferimento é pouco previsível: a AUC de 0,69 sugere alguma capacidade de ordenar os pedidos, mas o Brier escalonado de 0,05 mostra que a previsão quase não melhora a taxa média. Os modelos estão bem calibrados, e o *boosting* quase não ganha da logística, como na base simulada. Por fim, o parecer do Ministério Público eleva a AUC de 0,69 para 0,83 e soma 66,6 pontos ao indeferimento em 30 dias, mas só existe depois da distribuição. Incluí-lo muda a pergunta de "o que se pode prever quando o pedido chega" para "o que se pode prever quando o juiz vai decidir". Os dois modelos respondem a perguntas diferentes e devem ser apresentados como tais. Um cuidado parecido vale para características extraídas de todas as peças: algumas podem ter chegado aos autos depois da decisão, e então o modelo usa o futuro para prever o passado.
+
+### O desfecho do pedido não é o desfecho da pessoa
+
+O indeferimento encerra o pedido na maior parte das vezes, mas não sempre. No mesmo processo, 7% dos 800 indeferimentos tiveram pedido de reconsideração, e 3% terminaram deferidos, com mediana de 12 dias depois da primeira decisão. Em outro processo, a mesma vítima pode fazer um novo pedido. Para encontrá-lo, os processos foram ligados pelas partes, com a identificação convertida em código e mantida só em memória.
+
+| Novo pedido da mesma vítima | Depois de deferimento | Depois de indeferimento |
+|---|---:|---:|
+| Em até 90 dias | 1,9% | 6,4% |
+| Em até 90 dias, contra o mesmo autor | 0,7% | 3,3% |
+| Em até 180 dias | 3,2% | 8,6% |
+| Em até 180 dias, contra o mesmo autor | 1,0% | 4,6% |
+
+Somados os dois caminhos, algo entre 5% e 9% dos indeferimentos terminam em proteção deferida em até seis meses. É um limite inferior, porque diferenças na grafia dos nomes escondem parte dos retornos. A lição é de desenho: quem quer saber se a mulher foi protegida estuda a pessoa, e não o processo, e precisa ligar processos pelas partes.
+
+### Limitações e lições
+
+O estudo tem limitações próprias. O indeferimento tardio tem poucos casos (40 a 50 por faixa depois de sete dias). Quando a hora da decisão não está na peça, ela vem do intervalo entre movimentos, e usou-se o ponto médio. Os intervalos são de horas, e a fonte da hora entra como ajuste no modelo de tempo, mas, como se viu no capítulo "Modelos para o tempo do processo", o ponto médio é um atalho, e limites seriam mais seguros. As peças foram classificadas pela descrição do tribunal, que é heterogênea. Os resultados são associações, e não efeitos causais.
+
+As lições se somam às do capítulo:
+
+1. Tempo e desfecho são uma pergunta só; a taxa de indeferimento entre os decididos vai de 14% a 61% conforme o tempo até a decisão.
+2. O horizonte fixo torna o rótulo bem definido, e o pendente pode ser uma classe.
+3. A ausência de censura antes do horizonte deve ser verificada.
+4. No Cox por desfecho, a razão de taxas mistura velocidade e direção.
+5. Só entram no modelo as características disponíveis no momento da previsão.
+6. O Brier escalonado e a calibração dizem mais que a AUC sobre a utilidade da previsão.
+7. O desfecho do processo não é o desfecho da pessoa.
+
 ## Receita
 
 1. Monte a base pela distribuição, e não pelas sentenças nem pelo acervo numa data. Todo processo distribuído no período entra, inclusive os que serão extintos.
-2. Defina o horizonte. A pergunta passa a ser a probabilidade de êxito até lá.
+2. Defina o horizonte. A pergunta passa a ser a probabilidade de êxito até lá. Verifique se há processos censurados antes do horizonte; se não houver, os pesos valem 1, e o pendente pode entrar como uma classe do rótulo.
 3. Para cada processo, guarde o tempo, da distribuição ao desfecho ou à coleta, e o desfecho, ou a situação de pendente.
 4. Para a taxa geral ou por grupo, use o Aalen-Johansen, nunca a proporção entre os decididos.
 5. Para o modelo, use um dos três caminhos: modelo de desfechos concorrentes lido no horizonte, classificador com pesos ou pseudo-observações. Para explicar fatores, o Fine-Gray ou as pseudo-observações; para ordenar casos, um classificador flexível com pesos.
 6. Avalie fora da amostra, com AUC e Brier com pesos e calibração por grupos contra o Aalen-Johansen.
-7. Se o modelo exagera os extremos, encolha o preditor.
-8. Lembre a hipótese: a censura vem da data da coleta, e não do desfecho. Se houver motivo para duvidar, como processos suspensos ou arquivados provisoriamente, trate esses estados à parte.
+7. Use apenas as características disponíveis no momento da previsão. Uma característica que surge depois do termo inicial muda a pergunta que o modelo responde.
+8. Se o modelo exagera os extremos, encolha o preditor.
+9. Lembre a hipótese: a censura vem da data da coleta, e não do desfecho. Se houver motivo para duvidar, como processos suspensos ou arquivados provisoriamente, trate esses estados à parte.
 
 ## Atividade
 

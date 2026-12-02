@@ -112,6 +112,8 @@ Toda análise de duração começa por cinco definições, e cada uma é uma dec
 
 A primeira é a unidade de análise: o processo, o pedido (uma liminar dentro do processo), o recurso ou o réu. A segunda é o termo inicial, o momento em que o relógio começa a correr. A terceira é o ato de interesse, cuja data é o termo final. A quarta é a data da coleta, o último dia em que o processo foi observado. A quinta, decorrência das anteriores, é a regra que transforma o registro do tribunal, para cada processo, num tempo e numa indicação de que o ato ocorreu ou não.
 
+A unidade de análise também decide o que o desfecho significa. O pedido indeferido pode ser reconsiderado no mesmo processo ou renovado num processo novo, e a pessoa que o fez pode acabar protegida. Quem pergunta pelo desfecho do pedido estuda processos; quem pergunta pelo desfecho da pessoa precisa ligar processos pelas partes. O estudo de caso sobre pedidos de medida protetiva, no capítulo "Prever o desfecho do processo", mostra a diferença.
+
 O quadro a seguir mostra essas escolhas para uma ação de procedimento comum que depende de perícia, o tipo de processo da base usada no capítulo.
 
 | Elemento | Definição adotada | Alternativa descartada e por quê |
