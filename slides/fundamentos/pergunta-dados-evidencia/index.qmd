@@ -1,11 +1,6 @@
 ---
 title: "Da Pergunta à Conclusão"
 subtitle: "Perguntas, dados e evidências na pesquisa jurídica"
-author:
-  - name: Alexandre Nicolella
-    orcid: 0000-0002-1006-6527
-    email: nicolella@usp.br
-    affiliations: Universidade de São Paulo - Depto Economia/RP
 date: last-modified
 ---
 
@@ -256,6 +251,26 @@ Uma pergunta jurídica raramente corresponde diretamente a uma coluna pronta.
 | **Variável recodificada** | agrupamento dos dispositivos por tipo de violência |
 | **Indicador construído** | aplicação ou não do artigo 147-B |
 | **Medida calculada** | proporção de sentenças em que o artigo foi aplicado |
+
+## Da evidência ao argumento
+
+Depois de transformar as decisões em variáveis, podemos comparar as ocorrências de condenação isolada por artigo no conjunto estudado.
+
+| Dispositivo | Frequência |
+|---|---:|
+| Art. 147 do Código Penal (ameaça) | 314 (19,5%) |
+| Art. 147-A do Código Penal (perseguição) | 211 (13,1%) |
+| Art. 129, §§ 9º e 13, do Código Penal (lesão corporal) | 174 (10,9%) |
+| Art. 24-A da Lei Maria da Penha | 172 (10,7%) |
+| **Art. 147-B do Código Penal (violência psicológica)** | **32 (1,2%)** |
+
+*Fonte: Goto, Severi e Nicolella, “Criminalizar é proteger?”, seleção de linhas do Quadro 4.*
+
+## O que esse resultado sustenta?
+
+No conjunto de decisões e no período examinados, a condenação isolada pelo art. 147-B foi menos frequente do que pelos outros dispositivos destacados no quadro.
+
+Para avaliar se a criminalização ampliou a proteção das mulheres, precisaríamos de outras evidências e de um desenho capaz de avaliar os efeitos da mudança legislativa. A frequência de condenações isoladas responde a uma pergunta sobre a aplicação do dispositivo.
 
 ## Os dados realmente permitem responder?
 

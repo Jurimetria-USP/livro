@@ -1,0 +1,758 @@
+---
+title: "Modelos Avançados"
+subtitle: "Aplicação à Pesquisa em Direito"
+date: "03/12/2024"
+include-in-header:
+  - file: ../../assets/ajustes-projecao.html
+  - text: |
+      <style>
+      .reveal .slides .resultado-projecao { font-size: inherit; }
+      .reveal .slides table { font-size: calc(1em - 1pt); }
+      .reveal .slides .resultado-projecao table { font-size: calc(.68em - 1pt); }
+      .reveal .slides svg.mermaid-js { display: block; max-width: 100% !important; max-height: 295px; margin-inline: auto; }
+      .reveal .slides svg.mermaid-js .nodeLabel,
+      .reveal .slides svg.mermaid-js .nodeLabel tspan { text-anchor: middle !important; }
+      </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
+engine: knitr
+lang: pt-BR
+execute:
+  enabled: true
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+if (.Platform$OS.type == "windows") Sys.setlocale("LC_CTYPE", ".UTF-8")
+knitr::opts_knit$set(root.dir = normalizePath("../../.."))
+knitr::opts_chunk$set(python.reticulate = FALSE)
+```
+
+## Variáveis Dependentes Binárias {#modelos-avancados-rev-1}
+
+- **Exemplos de resultados binários:**
+  1. Um consumidor compra ou não compra um produto.
+  2. Um juiz acata ou não um pedido.
+  3. Uma pessoa decide se vai procurar emprego.
+  4. Um homicídio feminino é classificado como feminicídio ou não.
+- **Variável dependente binária**:
+  - A variável de resultado será, $y = 1$, se o evento de interesse ocorre, caso o contrario $y=0$.
+  - Os modelos de Variáveis Dependentes Limitadas são bastante difundidos nas análises empíricas nas ciências sociais.
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-2}
+
+- O modelo será especificado como:
+- $$y= \beta_0 + \beta_1 x_1 + ... +\beta_kx_k +u$$
+- O modelo acima estima a **probabilidade do evento de interesse ocorrer** dado as variáveis explicativas.
+- Em notação matemática pode ser representado da seguinte maneira:
+- $$p=Pr(Y=1)=F(\mathbf{x}'\boldsymbol{\beta})$$
+- No modelo de probabilidade linear:
+- $$p=Pr(Y=1)=F(\mathbf{x}'\boldsymbol{\beta})= \beta_0 + \beta_1 x_1 + ... +\beta_kx_k $$
+- Os coeficientes $\beta_j$ estimados indicam o impacto na probabilidade de $Y=1$.
+- No modelo MPL a estimação dos coeficientes são feitas de maneira análoga ao modelo de RLM.
+- **Vejamos um exemplo:**
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-3}
+
+-   Estudamos a probabilidade de uma mulher estar no mercado de trabalho $P(inlf=1)$
+$$
+\begin{aligned}
+\Pr(\text{inlf}=1\mid\mathbf{x}) &=
+\beta_0+\beta_1\text{nwifeinc}+\beta_2\text{educ}+\beta_3\text{exper}\\
+&\quad+\beta_4\text{exper}^2+\beta_5\text{age}
++\beta_6\text{kidslt6}+\beta_7\text{kidsge6}.
+\end{aligned}
+$$
+-   Dependendo da renda familiar adicional (nwifeinc), da educação (educ), da experiência (exper e exper\^2), da sua idade (age), do número de crianças menores de 6 anos (kidslt6) e do número de crianças maiores do que 6 anos (kidsge6).
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-4}
+
+- O Script abaixo estima um modelo de probabilidade linear usando o conjunto de dados `mroz.dta`, da mesma forma que fizemos anteriormente (usando o `lm`).
+- Vejamos:
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-5}
+
+::::: {.columns}
+::: {.column width="65%"}
+```{r}
+#| label: avancado-extra-1
+library(wooldridge)
+
+library(car)
+library(lmtest)
+
+data(mroz, package="wooldridge")
+
+# Estimate linear probability model
+linprob <- lm(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6 ,data=mroz)
+
+summary(linprob)
+
+
+```
+:::
+
+:::: {.column width="35%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```{r}
+#| ref.label: avancado-extra-1
+#| eval: false
+#| echo: true
+```
+:::
+::::
+:::::
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-6}
+
+- **Interpretação**
+- O coeficiente estimado da educação (educ) pode ser interpretado como: um ano adicional de escolaridade aumenta a probabilidade de uma mulher estar na força de trabalho, tudo o mais constante, em 0,038, em média.
+- **O Problema**
+- Um problema com o MPL é que $P(y = 1|x)$ é especificado como uma função linear dos regressores.
+- Por construção, existem combinações (mais ou menos realistas) de valores de regressores que produzem $\hat{y} < 0$ ou $\hat{y}>0$.
+- Como são probabilidades, isso realmente não faz sentido.
+- Veja que os valores previstos para duas mulheres:
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-7}
+
+-   **MULHER 1**: renda familiar adicional de 50 mil ano, 7 anos de escolaridade, não tem experiência, com 25 anos e possui 2 filhos menores de 6 anos. A probabilidade de estar na força de trabalho estimada é -24%....não faz sentido.
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-8}
+
+::::: {.columns}
+::: {.column width="65%"}
+```{r}
+#| label: avancado-extra-2
+# Podemos calcular assim a probabilidade 
+
+0.5855192 - 0.0034052*50  + 0.0379953*7  + 0.0394924*0  -0.0005963*0  - 0.0160908*25  -0.2618105*2  + 0.0130122*0
+
+# Ou assim: 
+
+xpred <- list(nwifeinc=c(50),educ=c(7),exper=c(0), "I(exper^2)"=c(0),
+ age=c(25),kidslt6=c(2),kidsge6=c(0))
+
+predict(linprob,xpred)
+```
+:::
+
+:::: {.column width="35%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```{r}
+#| ref.label: avancado-extra-2
+#| eval: false
+#| echo: true
+```
+:::
+::::
+:::::
+
+## O Modelo de Probabilidade Linear {#modelos-avancados-rev-9}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+-   **MULHER 2**: Não tem renda adicional, 17 anos de escolaridade, 30 anos de experiência, com 52 anos e não possui filhos. A probabilidade de estar na força de trabalho estimada é 104%....não faz sentido.
+- Veja os cálculos abaixo:
+
+```{r}
+#| label: modelos-avancados-chunk-1
+#| echo: false
+# Podemos calcular assim a probabilidade 
+
+0.5855192 - 0.0034052*0  + 0.0379953*17  + 0.0394924*30  -0.0005963*900  - 0.0160908*52  -0.2618105*0  + 0.0130122*0
+
+# Ou assim
+
+xpred1 <- list(nwifeinc=c(0),educ=c(17), exper=c(30), "I(exper^2)"=c(30),
+ age=c(52),kidslt6=c(0),kidsge6=c(0))
+
+predict(linprob,xpred1)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-avancados-chunk-1
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Modelo de Regressão Logística: Logit {#modelos-avancados-rev-10}
+
+- **Probabilidade condicional** — $p_i = \Pr(Y_i=1\mid\mathbf{x}_i)$.
+- **Preditor linear** — $\eta_i = \mathbf{x}_i^{\mathsf T}\boldsymbol{\beta}$.
+
+$$
+\log\!\left(\frac{p_i}{1-p_i}\right)=\eta_i
+\qquad\Longleftrightarrow\qquad
+p_i=\frac{1}{1+\exp(-\eta_i)}.
+$$
+
+- A função logística transforma qualquer valor do preditor em uma probabilidade entre 0 e 1.
+
+## Modelo de Regressão Logística: Logit {#modelos-avancados-rev-11}
+
+- **Como ler um coeficiente:**
+  - Uma unidade a mais em $x_j$ soma $\beta_j$ ao logaritmo das chances, mantendo as demais variáveis fixas.
+  - As chances do evento são $p/(1-p)$.
+    - Se as chances são 2 para 1, então $p=2/3$.
+
+## Modelo de Regressão Logística: Logit {#modelos-avancados-rev-12}
+
+- **Duas formas de interpretar o modelo:**
+  - **Razão de chances** — Para uma unidade a mais em $x_j$, as chances são multiplicadas por $\exp(\beta_j)$.
+  - **Efeito marginal** — Mede a variação local da probabilidade.
+    - Para uma variável contínua que entra linearmente no preditor, o efeito é $p(1-p)\beta_j$.
+    - O efeito depende das características usadas para calcular $p$.
+
+## Exemplo e interpretação {#modelos-avancados-rev-13}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Primeiramente vamos estimar o modelo logit.
+- Usamos a mesma base que indica se a mulher está na força de trabalho $(Y=1)$ ou se a mulher está fora da força de trabalho $(Y=0)$, variável *inlf*.
+
+```{r}
+#| label: modelos-avancados-chunk-2
+#| echo: false
+data(mroz, package="wooldridge")
+
+#Modelo logit, familia da binomial = logit
+logit <- glm(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6 , family=binomial(link="logit"), data=mroz)
+summary(logit)
+
+
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-avancados-chunk-2
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Exemplo e interpretação {#modelos-avancados-rev-14}
+
+- **Coluna `Estimate`** — Coeficientes na escala do logaritmo das chances.
+- **Escolaridade** — Uma unidade a mais está associada a um aumento estimado de 0,22 no logaritmo das chances de participação.
+  - Para interpretar a variação na probabilidade, calcule o efeito marginal ou compare probabilidades preditas.
+- **Razão de Chance**
+- Vamos agora calcular a razão de chance. Utilizaremos o pacote `mfx`
+
+## Exemplo e interpretação {#modelos-avancados-rev-15}
+
+::::: {.columns}
+::: {.column width="65%"}
+```{r}
+#| label: avancado-extra-3
+# Usando o pacote mfx
+library(mfx)
+
+
+logitor(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6, data=mroz)
+
+# OU
+
+logit.or=exp(coef(logit))
+logit.or
+
+```
+:::
+
+:::: {.column width="35%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```{r}
+#| ref.label: avancado-extra-3
+#| eval: false
+#| echo: true
+```
+:::
+::::
+:::::
+
+## Exemplo e interpretação {#modelos-avancados-rev-16}
+
+- **Interpretação:**
+  - **Escolaridade** — Um ano adicional multiplica as chances de participação por 1,247, mantendo as demais variáveis fixas.
+    - Isso equivale a um aumento de aproximadamente 24,7% nas chances.
+- **Próximo passo** — Usar o pacote `mfx` para calcular a variação na escala da probabilidade.
+
+## Exemplo e interpretação {#modelos-avancados-rev-17}
+
+::::: {.columns}
+::: {.column width="65%"}
+```{r}
+#| label: avancado-extra-4
+
+logitmfx(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6, data=mroz)
+
+```
+:::
+
+:::: {.column width="35%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```{r}
+#| ref.label: avancado-extra-4
+#| eval: false
+#| echo: true
+```
+:::
+::::
+:::::
+
+## Exemplo e interpretação {#modelos-avancados-rev-18}
+
+- **Interpretação do efeito marginal:**
+  - **Escolaridade** — Uma unidade adicional corresponde a uma mudança estimada de 0,053 na probabilidade, avaliada no ponto de referência do cálculo.
+    - Na escala percentual, a variação local é de **5,3 pontos percentuais**.
+
+## Exemplo e interpretação {#modelos-avancados-rev-19}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Em média 58% das mulheres participam do mercado de trabalho. Vejamos agora para o caso das duas mulheres que haviamos feito anteriormente:
+
+-   **MULHER 1**: renda familiar adicional de 50 mil ano, 7 anos de escolaridade, não tem experiência, com 25 anos e possui 2 filhos menores de 6 anos.
+
+```{r}
+#| label: modelos-avancados-chunk-4
+#| echo: false
+# Mulher 1
+invlogit=function (x) {1/(1+exp(-x))}
+invlogit(coef(logit)[1]+
+           coef(logit)[2]*50+
+           coef(logit)[3]*7+
+           coef(logit)[4]*0+
+           coef(logit)[5]*0+
+           coef(logit)[6]*25+
+           coef(logit)[7]*2+
+           coef(logit)[8]*0)
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-avancados-chunk-4
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Exemplo e interpretação {#modelos-avancados-rev-20}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A chance da mulher descrita acima participar do mercado de trabalho é de 1,5%.
+
+-   **MULHER 2**: Não tem renda adicional, 17 anos de escolaridade, 30 anos de experiência, com 52 anos e não possui filhos.
+
+```{r}
+#| label: modelos-avancados-chunk-5
+#| echo: false
+# Mulher 1
+invlogit=function (x) {1/(1+exp(-x))}
+invlogit(coef(logit)[1]+
+           coef(logit)[2]*0+
+           coef(logit)[3]*17+
+           coef(logit)[4]*30+
+           coef(logit)[5]*900+
+           coef(logit)[6]*52+
+           coef(logit)[7]*0+
+           coef(logit)[8]*0)
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-avancados-chunk-5
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Exemplo e interpretação {#modelos-avancados-rev-21}
+
+- A chance da Mulher 2 participar do mercado de trabalho é de 95% .
+- **Graficamente**
+- Vejamos agora graficamente o efeito dos anos de estudo sobre a probabilidade de a mulher entrar no mercado de trabalho.
+- Vamos manter as variáveis na média e vamos simular mulheres de 5 a 17 anos de estudo e estimar a probabilidde de ela participar da força de trabalho.
+
+## Exemplo e interpretação {#modelos-avancados-rev-22}
+
+::::: {.columns}
+::: {.column width="62%"}
+
+- **O que o gráfico mostra** — Probabilidade predita de participação no mercado de trabalho, de 5 a 17 anos de estudo.
+- **Como comparar** — As demais características ficam fixas em suas médias.
+
+```{r}
+#| label: avancado-curva-logit
+#| fig-cap: "Probabilidade predita de participação por escolaridade"
+#| fig-width: 7
+#| fig-height: 3.2
+library(ggplot2)
+
+modelo_escolaridade <- glm(
+  inlf ~ nwifeinc + educ + exper + I(exper^2) + age + kidslt6 + kidsge6,
+  family = binomial(link = "logit"),
+  data = mroz
+)
+
+perfis <- with(mroz, data.frame(
+  educ = seq(5, 17, by = 0.1),
+  nwifeinc = mean(nwifeinc),
+  exper = mean(exper),
+  age = mean(age),
+  kidslt6 = mean(kidslt6),
+  kidsge6 = mean(kidsge6)
+))
+perfis$probabilidade <- predict(modelo_escolaridade, newdata = perfis, type = "response")
+
+ggplot(perfis, aes(educ, probabilidade)) +
+  geom_line(colour = "#345b7e", linewidth = 1.1) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Anos de estudo", y = "Probabilidade predita") +
+  theme_minimal()
+```
+
+:::
+::: {.column .codigo-projecao width="38%"}
+
+**Código em R**
+
+```{r}
+#| ref.label: avancado-curva-logit
+#| eval: false
+#| echo: true
+```
+
+:::
+:::::
+
+## Probit {#modelos-avancados-rev-23}
+
+- Uma alternativa ao modelo logit seria o uso do modelo probit.
+- Que ao invés da função logística utiliza-se a função distribuição normal padrão.
+- Vejamos os resultados:
+
+## Probit {#modelos-avancados-rev-24}
+
+```r, warning=FALSE, message=FALSE
+data(mroz, package="wooldridge")
+
+#Modelo logit, familia da binomial = logit
+logit <- glm(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6 , family=binomial(link="logit"), data=mroz)
+
+probit <- glm(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6 , family=binomial(link="probit"), data=mroz)
+
+
+library(stargazer)
+
+stargazer(logit,probit, type="text",keep.stat="n")
+
+```
+
+## Probit {#modelos-avancados-rev-25}
+
+- Observe que sinal e significância estão em acordo entre os dois modelos. Vejamos agora os efeitos marginais para podermos comparar.
+
+## Probit {#modelos-avancados-rev-26}
+
+::::: {.columns}
+::: {.column width="65%"}
+```{r}
+#| label: avancado-extra-5
+
+logitmfx(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6, data=mroz)
+
+probitmfx(inlf~ nwifeinc + educ + exper + I(exper^2) + 
+                  age+ kidslt6 + kidsge6, data=mroz)
+
+```
+:::
+
+:::: {.column width="35%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```{r}
+#| ref.label: avancado-extra-5
+#| eval: false
+#| echo: true
+```
+:::
+::::
+:::::
+
+## Probit {#modelos-avancados-rev-27}
+
+- **Interpretando**
+- O aumento de 1 ano na educação da mulher aumenta em aproximadamente 5,3 pontos percentuais a probabilidade de a mulher participar do mercado de trabalho, $Pr(Y=1)$, no modelo logit e 5,1 pontos percentuais no modelo probit.
+- As diferenças são pequenas entre os dois modelos.
+
+## Dados de Contagem: Modelo de Regressão de Poisson {#modelos-avancados-rev-28}
+
+- Em vez de apenas dados binários codificados em $0/1$, os dados de contagem podem assumir qualquer número inteiro não negativo \$0,1,2,. . \$.
+- Se considerarem números muito grandes (como o número de alunos numa escola, número de dias de duração de um processo), podem ser aproximados por variáveis contínuas em modelos lineares e estimados utilizando MQO.
+- Se os números forem relativamente pequenos (como o número de filhos de uma mãe), esta aproximação pode não funcionar bem.
+- Por exemplo, os valores previstos podem tornar-se negativos.
+
+## Dados de Contagem: Modelo de Regressão de Poisson {#modelos-avancados-rev-29}
+
+- O modelo de regressão de Poisson é o modelo mais básico e conveniente projetado explicitamente para dados de contagem. A probabilidade de y assumir qualquer valor $h \in \{0,1,2,..\}$ e o modelo pode ser escrito da seguinte maneira:
+- $$P(y = h \mid x) = \frac{e^{-e^{\mathbf{x} \boldsymbol{\beta}}} (e^{\mathbf{x} \boldsymbol{\beta}})^h}{h!}$$
+- Os parâmetros do modelo de Poisson são muito mais fáceis de interpretar do que os de um modelo probit ou logit.
+- Neste modelo, a média condicional de y é
+- $$E(y \mid x) = e^{\mathbf{x} \boldsymbol{\beta}}$$
+- então cada parâmetro de inclinação $\beta_j$ tem a interpretação de uma semielasticidade:
+
+## Dados de Contagem: Modelo de Regressão de Poisson {#modelos-avancados-rev-30}
+
+- $$\frac{\partial E(y \mid x)}{\partial x_j} = \beta_j \cdot e^{\mathbf{x} \boldsymbol{\beta}} = \beta_j \cdot E(y \mid x)$$
+- Logo,
+- $$\beta_j = \frac{1}{E(y \mid x)} \cdot \frac{\partial E(y \mid x)}{\partial x_j}$$
+- $$\beta_j \Delta{X}= \frac{\Delta E(y \mid x)}{E(y \mid x)}=E(y \mid x)\%$$
+- Se $x_j$ aumentar em uma unidade (tudo mais constante), $E(y|x)$ aumentará aproximadamente em $100 \cdot \beta_j$ por cento (o valor exato é novamente $100 \cdot (e^{\beta_j} - 1)$).
+
+## Exemplo: {#modelos-avancados-rev-31}
+
+- Estimar modelos de regressão de Poisson em R é simples.
+- Eles também pertencem à classe dos modelos lineares generalizados (GLM) e podem ser estimados usando `glm`. A opção para especificar um modelo de Poisson é `family=poisson`.
+Vejamos um exemplo que analisa o número de prisões masculinas em 1986. Estamos estudando o número de vezes que um homem foi preso no ano de 1986 - *narr86*. As variáveis independentes são:
+-   pcnv: proporção de condenações anteriores
+-   avgsen: comprimento médio da sentença.
+-   tottime: tempo de prisão desde os 18 (mês)
+-   ptime86: mos. na prisão em 1986
+-   qemp86: trimestres empregados, 1986
+
+## Exemplo: {#modelos-avancados-rev-32}
+
+-   inc86: renda legal, 1986, US\$ 100
+-   black: =1 se preto
+-   hispn: =1 se for hispânico
+-   born60: =1 se nasceu em 1960
+- Para ajudar a compreender a diferença entre a interpretação do modelo de regressão de Poisson e o modelo linerar, vamos estimar os dois abaixo:
+
+## Exemplo: {#modelos-avancados-rev-33}
+
+::::: {.columns}
+::: {.column width="65%"}
+```{r}
+#| label: avancado-extra-6
+
+data(crime1, package="wooldridge")
+
+#Estimando o modelo de Poisson
+Poisson.res <- glm(narr86~pcnv+avgsen+tottime+ptime86+qemp86+inc86+
+black+hispan+born60, data=crime1, family=poisson)
+
+#estimando o modelo OLS
+
+lm.res <- lm(narr86~pcnv+avgsen+tottime+ptime86+qemp86+inc86+
+black+hispan+born60, data=crime1)
+
+
+library(stargazer)
+
+stargazer(Poisson.res,lm.res, type="text",keep.stat="n")
+```
+:::
+
+:::: {.column width="35%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```{r}
+#| ref.label: avancado-extra-6
+#| eval: false
+#| echo: true
+```
+:::
+::::
+:::::
+
+## Exemplo: {#modelos-avancados-rev-34}
+
+- **Interpretando**
+- {No modelo de OLS}{.underline} um aumento de 0.10 na proporção de condenação reduz o número de prisões em 0.13 unidades.
+- {No modelo de Poisson}{.underline} um aumento de 0.10 na proporção de condenação reduz em $0,402 \cdot 0,1 \cdot 100=4,02\%$.
+- Considerando a cor da pele, aquelas que declaram ter pele preta possuem 66% mais chance de serem presas.
+
+## Modelo com Dados em Painel: Modelos de Efeitos Fixos {#modelos-avancados-rev-35}
+
+- Dados em painel são extremamente importantes na análise econométrica porque permitem o estudo de variáveis ao longo do tempo e entre diferentes indivíduos ou entidades, como empresas, países ou varas.
+- Esse tipo de dados oferece mais informações, variabilidade e eficiência do que séries temporais ou dados cross-section isoladamente, permitindo uma melhor compreensão das dinâmicas subjacentes e das relações causais.
+
+## Modelo com Dados em Painel: Modelos de Efeitos Fixos {#modelos-avancados-rev-36}
+
+- O estimador de efeitos fixos é uma técnica crucial para lidar com o viés de heterogeneidade, que surge quando características não observáveis e invariantes no tempo influenciam as variáveis de interesse.
+- Ao considerar apenas as variações dentro de cada indivíduo ao longo do tempo, o estimador de efeitos fixos controla essas características não observáveis, eliminando seu impacto sobre os estimadores dos coeficientes.
+- Dessa forma, permite uma estimativa não enviesada dos efeitos das variáveis explicativas, proporcionando resultados mais robustos e confiáveis.
+- Considere o modelo mais simples de T períodos.
+
+## Modelo com Dados em Painel: Modelos de Efeitos Fixos {#modelos-avancados-rev-37}
+
+- $$y_{it} = \beta_0 + \beta_1 x_{it1} + \beta_2 x_{it2} + \cdots + \beta_k x_{itk} + a_i + u_{it}$$
+- Note que temos agora 3 subscritos, $i$,$t$ e $k$. O subscrito $i$ é a unidade de corte transversal (o município, a vara, o processo), $t$ representa o período dessa variável, e $k$ a variável que estamos obversando. O termo $a_i$ é denominado efeito fixo, pois é invariante no tempo.
+- Ele capta uma série de fatores individuais não observados que impactam $Y$ mas que são invariantes no tempo.
+
+## Modelo com Dados em Painel: Modelos de Efeitos Fixos {#modelos-avancados-rev-38}
+
+- Se aplicarmos o método de MQO na equação acima, teremos estimadores viesados e inconsistentes.
+- Logo, precisamos remover esse efeito fixo.
+- Uma forma de resolver isso é subtrair a média de cada variável para cada individuo ao longo do tempo. É então aplicar o MQO.
+- Como $a_i$ é invariante sua média também é $a_i$, e ao realizarmos a subtração removeremos o efeito fixo.
+- $$\bar{y_i} = \beta_0 + \beta_1 \bar{x}_{i1} + \cdots + \beta_k \bar{x}_{ik} + a_i + \bar{u}_i$$
+- O modelo transfromado é dado por:
+- $$\ddot{y}_{it} = y_{it} - \bar{y}_i = \beta_1 \ddot{x}_{it1} + \cdots + \beta_k \ddot{x}_{itk} + \ddot{u}_{it}$$
+
+## Modelo com Dados em Painel: Modelos de Efeitos Fixos {#modelos-avancados-rev-39}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+Vamos utilizar para exemplificar um modelo simples de dois períodos. Estamos interessados em analisar o efeito do desemprego (*unem*) sobre a criminalidade (*crmrte*) em 46 cidades para os anos de 1982 e 1987. Usaremos o pacote `plm`
+
+```{r}
+#| label: modelos-avancados-chunk-6
+#| echo: false
+library(plm)
+data(crime2, package="wooldridge")
+crime2.p <- pdata.frame(crime2, index=46 )
+
+##Estimando o modelo
+Painel<- plm(crmrte~unem +  d87, data=crime2.p, model="within")
+
+summary(Painel)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-avancados-chunk-6
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Modelo com Dados em Painel: Modelos de Efeitos Fixos {#modelos-avancados-rev-40}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Observa-se nesse modelo que o aumento de 1 na taxa de desemprego aumenta em 2.2 pontos a taxa de criminalidade.
+- Observa-se que as características dos munícipios que são fixas no tempo estão sendo controladas.
+
+```{r}
+#| label: modelos-avancados-chunk-7
+#| echo: false
+
+
+##Estimando o modelo
+Painelln<- plm(lcrmrte~I(log(unem)) +  d87, data=crime2.p, model="within")
+
+summary(Painelln)
+```
+
+
+- Usando a taxa de crime e desemprego em *ln*, um aumento de 1% no desemprego aumenta em 0,16% a taxa de crime nos municípios.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-avancados-chunk-7
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::

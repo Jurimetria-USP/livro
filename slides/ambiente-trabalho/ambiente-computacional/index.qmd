@@ -1,0 +1,142 @@
+---
+title: "Ambiente computacional para a pesquisa jurimétrica"
+subtitle: "Ferramentas e linguagens para a pesquisa jurimétrica"
+date: last-modified
+include-in-header:
+  text: |
+    <style>
+    .reveal section:is(#cap5-livro, #cap5-percurso) .cell-output-display,
+    .reveal section:is(#cap5-livro, #cap5-percurso) figure {
+      display: block;
+      width: 100%;
+      margin-inline: 0;
+    }
+    .reveal section:is(#cap5-livro, #cap5-percurso) svg.mermaid-js {
+      display: block !important;
+      width: 100% !important;
+      height: 295px !important;
+      max-width: 100% !important;
+      margin: 0 auto !important;
+    }
+    .reveal section:is(#cap5-livro, #cap5-percurso) svg.mermaid-js .nodeLabel,
+    .reveal section:is(#cap5-livro, #cap5-percurso) svg.mermaid-js .nodeLabel tspan {
+      text-anchor: middle !important;
+    }
+    </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
+---
+
+# Ambiente computacional para a pesquisa jurimétrica {.secao background-color="#4B6382"}
+
+## Introdução {#cap5-introducao}
+
+- **Projeto de pesquisa:** relacionar a pergunta às fontes, dados, códigos, documentos e resultados.
+- **Ferramentas integradas:** registrar, executar e examinar os procedimentos.
+- **Responsabilidade dos pesquisadores:** definir a pergunta, escolher as fontes, tomar as decisões metodológicas e validar os resultados.
+- **Procedimentos em Windows:** conferir o resultado esperado, considerando diferenças entre versões e sistemas.
+
+## Introdução {#cap5-objetivos}
+
+::: {.callout-note title="Objetivos da Parte II"}
+- Distinguir as linguagens, o ambiente de trabalho e a ferramenta de publicação.
+- Instalar e verificar R, Python, Positron, Quarto e Git.
+- Distinguir Git de GitHub e compreender o trabalho dos agentes sob supervisão.
+- Usar as ferramentas em conjunto num projeto jurídico.
+:::
+
+## O ecossistema de trabalho {#cap5-funcoes}
+
+::::: {.columns}
+::: {.column width="37%"}
+- O projeto é o centro do ambiente.
+- Cada ferramenta tem uma função no mesmo projeto.
+- Use o quadro para localizar a ferramenta adequada a cada tarefa.
+:::
+
+:::: {.column width="63%"}
+::: {.resultado-projecao}
+| Componente | Função no ambiente |
+|---|---|
+| R | organizar, transformar, analisar e representar dados |
+| Python | apoiar coleta, extração de informações, automação e análise |
+| Positron | reunir edição, execução, terminal, arquivos, objetos e gráficos |
+| Quarto | integrar texto, código e resultados em documentos reproduzíveis |
+| Git | registrar o histórico de alterações dos arquivos |
+| GitHub | hospedar o repositório e apoiar compartilhamento e colaboração |
+| Codex e Claude Code | auxiliar em tarefas realizadas sobre os arquivos do projeto |
+:::
+::::
+:::::
+
+## O ecossistema de trabalho {#cap5-ecossistema}
+
+::::: {.columns}
+::: {.column width="42%"}
+- R e Python executam procedimentos.
+- Positron reúne edição e execução.
+- Quarto integra texto, código e resultados.
+- Git e GitHub registram versões e apoiam a colaboração.
+- Codex e Claude Code auxiliam em tarefas delimitadas.
+:::
+
+::: {.column width="58%"}
+[![Ecossistema integrado de uma pesquisa jurimétrica](../../../figuras/ecossistema-integrado-v2.png){width=100%}](../../../figuras/ecossistema-integrado-v2.png){target="_blank"}
+:::
+:::::
+
+## O livro como exemplo de integração {#cap5-livro}
+
+- Capítulos, imagens, dados, códigos e referências têm uma estrutura comum.
+- O Quarto transforma os arquivos-fonte na página que o leitor abre.
+- Git registra mudanças. GitHub permite compartilhá-las. Os agentes auxiliam sob decisão dos autores.
+
+```{mermaid}
+%%| fig-align: center
+%%| fig-alt: "Produção do Livro de Jurimetria como exemplo de integração entre arquivos, ferramentas e página publicada"
+
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 24, "nodeSpacing": 18, "rankSpacing": 24}, "themeCSS": ".nodeLabel {text-anchor:middle !important;} .nodeLabel tspan {text-anchor:middle !important;}", "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    A["Projeto do livro"] --> B["Capítulos, imagens,<br>dados e referências"]
+    B --> C["R e Python<br>procedimentos"]
+    B --> D["Quarto<br>composição do documento"]
+    C --> D
+    E["Positron<br>ambiente de trabalho"] --> B
+    F["Git e GitHub<br>histórico e colaboração"] --> A
+    G["Agentes<br>apoio supervisionado"] -.-> A
+    D --> H["Livro em HTML"]
+
+    classDef etapa fill:#E8EEF5,stroke:#415A77,stroke-width:2px,color:#233F56;
+    classDef projeto fill:#F4E9D7,stroke:#B49A68,stroke-width:2px,color:#233F56;
+    classDef resultado fill:#E3EFE8,stroke:#4F7C64,stroke-width:2px,color:#233F56;
+    class A projeto;
+    class B,C,D,E,F,G etapa;
+    class H resultado;
+```
+
+## Percurso dos próximos capítulos {#cap5-percurso}
+
+- Conhecer a função de cada ferramenta, instalar e verificar seu funcionamento.
+- Reunir as ferramentas no exemplo jurídico integrado.
+- Usar a introdução ao R como aprofundamento opcional.
+
+```{mermaid}
+%%| fig-align: center
+%%| fig-alt: "Percurso dos capítulos seguintes da Parte II"
+
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 24, "nodeSpacing": 18, "rankSpacing": 24}, "themeCSS": ".nodeLabel {text-anchor:middle !important;} .nodeLabel tspan {text-anchor:middle !important;}", "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    A["R e Python<br>linguagens"] --> B["Positron e Quarto<br>trabalho e publicação"]
+    B --> C["Git e GitHub<br>versões e colaboração"]
+    C --> D["Codex e Claude Code<br>agentes no projeto"]
+    D --> E["Exemplo integrado<br>prática com as ferramentas"]
+    E --> F["Introdução ao R<br>aprofundamento opcional"]
+
+    classDef etapa fill:#E8EEF5,stroke:#415A77,stroke-width:2px,color:#233F56;
+    classDef resultado fill:#E3EFE8,stroke:#4F7C64,stroke-width:2px,color:#233F56;
+    class A,B,C,D,F etapa;
+    class E resultado;
+```

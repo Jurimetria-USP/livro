@@ -1466,3 +1466,7 @@ Essa tabela é uma forma de comunicação dos resultados. Ela não substitui a l
 O capítulo partiu da regressão linear simples e mostrou como os mínimos quadrados relacionam valores observados, valores ajustados e resíduos. A aplicação evidenciou que mudanças de unidade alteram a escala dos coeficientes, mas não a evidência estatística; que as formas nível–nível, nível–log, log–nível e log–log exigem interpretações distintas; e que a regressão múltipla permite incluir variáveis categóricas e interações.
 
 Todas as aplicações utilizaram os mesmos `r nrow(dados_modelos)` casos com indenização positiva, perfis de vítima e agressor classificados como homem ou mulher e informação sobre os tipos de prova. Em todos os casos, as estimativas representam associações na base sintética analisada, e não efeitos causais.
+
+## Slides do capítulo
+
+[Ver os slides](../slides/explicacao-fenomeno/modelos-lineares/index.html){.btn .btn-primary target="_blank"}

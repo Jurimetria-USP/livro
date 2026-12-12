@@ -1,0 +1,30 @@
+# Protocolo de elaboração de slides
+
+As capas herdam os dados de Alexandre Nicolella e José de Jesus Filho de `slides/_quarto.yml`. Mantenha ali os nomes, e-mails, afiliações e os links de ORCID, Lattes e GitHub, logo abaixo de cada nome. No QMD de cada apresentação, mantenha a data e use a capa compartilhada.
+
+Na raiz do livro, execute `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verificar-capas-slides.ps1 -Fonte` antes de renderizar. Repita o comando sem `-Fonte` para conferir os HTMLs em `docs/slides`. Corrija os arquivos apontados antes de entregar. Confira à parte a legibilidade e a aderência ao capítulo.
+
+Quando um tópico terminar em dois pontos e anunciar uma lista, recue os itens enumerados ou marcados para que apareçam como subtópicos. Preserve a numeração das etapas e mantenha fórmulas, códigos e tabelas no formato próprio. Confira onde a enumeração termina antes de voltar ao nível anterior.
+
+**Não copie parágrafos inteiros para os slides, nem transforme um parágrafo em um único bullet.** Leia o trecho, identifique o que ele ensina e expresse cada contribuição em um tópico curto. Use até três níveis de tópicos para ligar conceitos, exemplos e ressalvas. Preserve a redação de listas que já funcionam em projeção. Antes de renderizar cada capítulo, releia os slides e reescreva os trechos que ainda exigem a leitura de um parágrafo corrido.
+
+Cada capítulo tem uma apresentação própria, em pasta própria, com um botão ao final do capítulo que abre seu HTML. Trabalhe em ordem: releia o protocolo, prepare, renderize e confira um capítulo antes de passar ao seguinte.
+
+Nos fluxogramas, confira em tela cheia se os rótulos ficam inteiros dentro dos nós. Ajuste as quebras de linha e o espaço interno das caixas. Se o diagrama ficar apertado, dê a ele mais espaço ou divida o percurso em slides com o mesmo título.
+
+Em slides com resultados, use uma caixa alta de código à direita, com fonte monoespaçada menor e rolagem. Destaque saídas numéricas em caixa branca, com borda e fonte próxima à do texto explicativo. Se a saída ficar apertada em projeção, compacte o texto e os espaçamentos ou divida o conteúdo em dois slides com o mesmo título. Para tabelas largas, ofereça rolagem na própria área do resultado.
+
+Converta parágrafos em tópicos e subtópicos (até três níveis). Agrupe comentários curtos com a medida ou saída que explicam. Em slides com execução em R, use a coluna esquerda para objetivo, fórmula, resultado e leitura, e a direita para a caixa azul-clara arredondada **Código em R**, alta, copiável e com rolagem. Explicite o que cada bloco faz.
+
+**Antes de iniciar cada capítulo, releia este protocolo**, inclusive quando estiver revisando uma apresentação existente ou trabalhando em vários capítulos seguidos. Abra o capítulo correspondente e confira sua sequência, fórmulas, figuras, exemplos, códigos, saídas e estilo visual antes de editar os slides.
+
+Ao criar ou atualizar uma apresentação, renderize o arquivo-fonte com o Quarto e entregue o link do HTML em `docs/slides/` para revisão. Se o botão de acesso tiver sido criado ou alterado, renderize também o capítulo correspondente e confira o destino do link.
+
+1. **Aderência ao capítulo.** Use o capítulo como referência principal. Siga a sequência do livro e preserve os conceitos, exemplos e argumentos centrais.
+2. **Do parágrafo ao tópico.** Leia a seção parágrafo por parágrafo e identifique o que cada um ensina: definição, finalidade, desafio, etapa, exemplo ou ressalva. Transforme essas contribuições em tópicos curtos, agrupados por função. Use uma frase de abertura quando ela ajudar a apresentar a ideia central. Preserve os detalhes necessários para explicar o assunto em aula. Se o conteúdo ficar denso ou ultrapassar a área visível, distribua os tópicos em slides consecutivos com o mesmo título da seção do capítulo.
+3. **Figuras.** Aproveite as figuras do capítulo junto dos tópicos que elas explicam. Quando texto e figura funcionarem juntos, prefira uma caixa lateral com ampliação na própria tela. Repita a figura nos slides consecutivos aos quais ela se refere. Preserve as legendas e os créditos pertinentes e confira a leitura em projeção.
+4. **Layout e autoria.** Abra com uma capa no tema compartilhado, com título, nome de quem assina, e-mail, afiliação institucional e data. Coloque os links pequenos para ORCID (iD), Currículo Lattes e GitHub numa linha própria logo abaixo do nome, antes do e-mail. Preserve a tipografia, a paleta e o padrão de divisões de seção e exemplos.
+5. **Acesso e revisão.** Coloque a seção “Slides do capítulo” com o botão de acesso ao final do capítulo. Antes da publicação, confira a aderência ao texto, a sequência, a legibilidade do HTML, a exibição das figuras e o funcionamento do botão no livro renderizado.
+6. **Reprodução da análise.** Organize os blocos copiáveis na ordem de execução, desde os pacotes, os caminhos da base e o preparo dos dados até os cálculos finais. Uma pessoa com os slides e os arquivos didáticos indicados deve conseguir copiar e colar os blocos para reproduzir a análise do capítulo. Mostre o mesmo código que gera a saída. Em apresentações de R, execute os chunks no Quarto e gere tabelas e gráficos na renderização. Reserve capturas de tela para explicações sobre interfaces.
+7. **Explicação junto à saída.** Siga o percurso do capítulo para cada medida ou procedimento. Apresente a pergunta ou finalidade, a definição e a fórmula quando constarem do texto, o código, a saída e a interpretação. Preserve também as figuras de preparação, os diagramas e os ciclos nos pontos em que explicam o trabalho. Divida o conteúdo em slides consecutivos com o mesmo título quando precisar de espaço.
+8. **Estilo do capítulo.** Além do tema compartilhado das capas e seções, preserve o padrão visual do conteúdo no livro: caixas azuis de explicação, paleta dos gráficos, acabamento das tabelas, rótulos e legendas. Use fontes menores nas tabelas e no código, com tamanho legível em projeção. Quando couber, coloque a caixa lateral **Código em R** com rolagem ao lado da saída. Confira em tela cheia se as tabelas e figuras cabem e se o código pode ser copiado.

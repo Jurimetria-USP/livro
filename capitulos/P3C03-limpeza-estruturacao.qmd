@@ -1893,3 +1893,7 @@ A construção de um banco analisável exige decisões substantivas e técnicas.
 
 O banco final não é um arquivo independente de sua história de construção. Ele é o resultado reproduzível das regras apresentadas ao longo do capítulo e será o ponto de partida para a análise descritiva.
 
+## Slides do capítulo
+
+[Ver os slides](../slides/construcao-dados/limpeza-estruturacao/index.html){.btn .btn-primary target="_blank"}
+

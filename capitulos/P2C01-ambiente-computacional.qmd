@@ -106,4 +106,4 @@ Esse percurso prepara o ambiente que será utilizado nas etapas posteriores do l
 
 ## Slides da aula
 
-[Ver os slides — Ambiente computacional, R e Python](../slides/ambiente-trabalho/r-python/index.html){.btn .btn-primary target="_blank"}
+[Ver os slides — Ambiente computacional para a pesquisa jurimétrica](../slides/ambiente-trabalho/ambiente-computacional/index.html){.btn .btn-primary target="_blank"}

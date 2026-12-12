@@ -454,3 +454,7 @@ summary(Painelln)
 ```
 
 Usando a taxa de crime e desemprego em *ln*, um aumento de 1% no desemprego aumenta em 0,16% a taxa de crime nos municípios.
+
+## Slides do capítulo
+
+[Ver os slides](../slides/explicacao-fenomeno/modelos-avancados/index.html){.btn .btn-primary target="_blank"}

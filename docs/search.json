@@ -466,7 +466,7 @@
     "href": "capitulos/P2C01-ambiente-computacional.html#slides-da-aula",
     "title": "5  Ambiente computacional para a pesquisa jurimétrica",
     "section": "5.5 Slides da aula",
-    "text": "5.5 Slides da aula\nVer os slides — Ambiente computacional, R e Python",
+    "text": "5.5 Slides da aula\nVer os slides — Ambiente computacional para a pesquisa jurimétrica",
     "crumbs": [
       "Parte II — Ambiente de trabalho e ferramentas",
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Ambiente computacional para a pesquisa jurimétrica</span>"
@@ -554,7 +554,7 @@
     "href": "capitulos/P2C02-r-python-linguagens.html#slides-da-aula",
     "title": "6  R e Python: linguagens do ambiente de pesquisa",
     "section": "6.7 Slides da aula",
-    "text": "6.7 Slides da aula\nVer os slides — Ambiente computacional, R e Python",
+    "text": "6.7 Slides da aula\nVer os slides — R e Python",
     "crumbs": [
       "Parte II — Ambiente de trabalho e ferramentas",
       "<span class='chapter-number'>6</span>  <span class='chapter-title'>R e Python: linguagens do ambiente de pesquisa</span>"
@@ -2907,6 +2907,127 @@
     "title": "20  Prever o desfecho do processo",
     "section": "20.9 Estudo de caso: o pedido de medida protetiva de urgência",
     "text": "20.9 Estudo de caso: o pedido de medida protetiva de urgência\nO método deste capítulo foi aplicado aos pedidos de medida protetiva de urgência da Lei Maria da Penha (Lei 11.340/2006) no Tribunal de Justiça de São Paulo. O estudo, de José de Jesus Filho, partiu de duas perguntas que costumam ser tratadas separadamente: o que acelera ou atrasa a decisão sobre o pedido, e o que pesa no deferimento e no indeferimento. A hipótese de partida era que deferimentos e indeferimentos acontecem em momentos distintos do processo e que, por isso, tempo e desfecho não podem ser estudados um sem o outro.\n\n20.9.1 Dados\nA unidade é o pedido de medida protetiva com vítima mulher, distribuído em 2025 e 2026 e sorteado de uma coorte de distribuições: 5.330 processos. Os autos foram obtidos por acesso institucional, porque esses processos correm em segredo de justiça; por isso, os dados não são públicos, e o livro apresenta apenas resultados agregados. As características de cada caso vêm de um questionário de 158 perguntas respondido por modelo de linguagem a partir das peças do processo e validado contra anotação humana, como descrito no capítulo “Análise de conteúdo de textos jurídicos”. O tempo vai da distribuição, registrada com hora, até a primeira decisão sobre o pedido.\nTodos os pedidos foram coletados ao menos 62 dias depois da distribuição. Para horizontes de até 60 dias, portanto, não há censura: quem não tem decisão no horizonte está de fato pendente, e os pesos pelo inverso da probabilidade de censura valem 1. Essa ausência de censura foi verificada, e não suposta.\n\n\n20.9.2 A composição do desfecho muda com o tempo\n\n\n\nTempo até a primeira decisão\nDecisões\nIndeferimentos\n\n\n\n\nAté 24 horas\n3.570\n14%\n\n\n24 a 48 horas\n760\n14%\n\n\n2 a 7 dias\n550\n21%\n\n\n7 a 30 dias\n120\n33%\n\n\nMais de 30 dias\n50\n61%\n\n\n\nO deferimento é rápido; o indeferimento se espalha no tempo. Quem calcula a proporção de indeferimentos entre os pedidos decididos até uma data mistura um grupo rápido, quase todo deferido, com um grupo lento, em que o indeferimento pesa mais, e o resultado depende do dia em que se olha. É a armadilha da taxa entre os decididos, do capítulo “O tempo do processo: análise de duração”, com dados reais.\nA hipótese tinha uma segunda parte: o deferimento tardio seria o que vem depois de evidência nova. Para testá-la, contaram-se as peças juntadas entre a distribuição e a decisão, excluída a primeira hora, quando o pedido chega com o boletim de ocorrência e os depoimentos. As decisões tardias são, em geral, decisões que esperaram algo: o parecer do Ministério Público, um despacho de diligência, uma petição ou um documento novo. Isso vale para os dois desfechos. Entre as decisões de 7 a 30 dias, os indeferimentos tiveram mais peças novas que os deferimentos (mediana de 9,5 contra 6), e nesta amostra essa parte da hipótese não se sustenta. A comparação é descritiva, porque condiciona no tempo até a decisão, que só se conhece no fim.\n\n\n20.9.3 O ritmo da decisão: velocidade e direção\nUm modelo de Cox por desfecho, até 96 horas, mostra o que acelera a decisão. Acima de 1, o grupo é decidido mais depressa que a referência.\n\n\n\n\n\n\n\n\n\n\nFator (referência)\nGrupo\nQualquer decisão\nDeferimento\nIndeferimento\n\n\n\n\nPassou pelo plantão (não)\nSim\n1,71\n1,74\n1,55\n\n\nManifestação do MP (favorável)\nSem manifestação\n1,60\n1,51\n3,36\n\n\nManifestação do MP (favorável)\nContrária\n0,77\n0,16\n9,29\n\n\nDistribuição (dia útil, 7h às 12h)\nDia útil, 12h às 19h\n0,75\n0,73\n0,93*\n\n\nDistribuição (dia útil, 7h às 12h)\nFim de semana, feriado ou recesso\n1,14\n1,13\n1,28*\n\n\nTipo de vara (especializada)\nÚnica ou cumulativa\n1,18\n1,25\n0,87*\n\n\n\n* O intervalo de 95% inclui 1.\nO risco relatado (arma de fogo, ameaça de morte, avaliação de risco), os filhos e a matéria de família não mudam o ritmo da decisão. Esse é um achado em si: o risco relatado não acelera a apreciação do pedido.\nA tabela também mostra um limite do modelo de Cox por desfecho. O parecer contrário do Ministério Público “acelera” o indeferimento em 9 vezes. Não porque o juiz decida mais depressa, e sim porque o indeferimento se torna muito mais provável. No Cox por desfecho, a razão de taxas mistura velocidade e direção, como se discutiu no capítulo “Modelos para o tempo do processo”. Para o conteúdo da decisão, a leitura adequada é a classificação num horizonte.\n\n\n20.9.4 Classificação no horizonte\nO desenho seguiu este capítulo. Os horizontes foram 48 horas, o prazo do art. 18 da Lei 11.340/2006, e 30 dias. O rótulo tem três classes: deferido, indeferido e ainda sem decisão. O pendente é uma classe, e não um indeferimento disfarçado. Em 30 dias, 80,0% dos pedidos estavam deferidos, 14,5% indeferidos e 5,5% sem decisão; em 48 horas, 70,2%, 11,6% e 18,3%.\nA explicação usou regressão logística multinomial, com o efeito de cada característica expresso em pontos percentuais: a diferença média na probabilidade do desfecho quando todos os pedidos são postos no grupo e depois na referência, mantidas as demais características. Entraram apenas as características conhecidas na distribuição.\n\n\n\n\n\n\n\n\n\nFator (referência)\nGrupo\nEfeito no indeferimento em 30 dias (p.p.)\nIC 95%\n\n\n\n\nAmeaça de morte no episódio (não)\nSim\n−12,6\n−17,7 a −8,0\n\n\nDelegacia do boletim (Polícia Civil)\nDelegacia da mulher on-line\n+9,2\n+5,8 a +13,1\n\n\nMedidas pedidas (3 ou 4)\n1 ou 2\n+8,8\n+6,0 a +11,6\n\n\nPedido com matéria de família (não)\nSim\n+5,3\n+2,0 a +9,1\n\n\nVítima e autor moram juntos (não)\nSim\n+4,6\n+2,5 a +6,8\n\n\nTempo do fato ao pedido (mesmo dia)\nMais de 7 dias\n+4,1\n+0,6 a +7,6\n\n\nPassou pelo plantão (não)\nSim\n−3,7\n−5,8 a −1,4\n\n\nFilhos em comum (não)\nSim\n+3,4\n+1,7 a +5,6\n\n\nTipo de vara (especializada)\nÚnica ou cumulativa\n−2,8\n−5,4 a −0,3\n\n\n\nA base de indeferimento em 30 dias é de 14,5%. A previsão, em validação cruzada de 5 partes, comparou a regressão logística e o gradient boosting, com e sem o parecer do Ministério Público.\n\n\n\n\n\n\n\n\n\n\n\n\nHorizonte\nDesfecho\nModelo\nAUC sem MP\nBrier escalonado sem MP\nAUC com MP\nBrier escalonado com MP\n\n\n\n\n48 horas\nIndeferimento\nLogística\n0,685\n0,039\n0,810\n0,191\n\n\n48 horas\nIndeferimento\nBoosting\n0,693\n0,045\n0,813\n0,205\n\n\n30 dias\nIndeferimento\nLogística\n0,693\n0,054\n0,832\n0,314\n\n\n30 dias\nIndeferimento\nBoosting\n0,694\n0,061\n0,834\n0,321\n\n\n30 dias\nDeferimento\nLogística\n0,748\n0,227\n0,857\n0,448\n\n\n30 dias\nDeferimento\nBoosting\n0,752\n0,233\n0,856\n0,455\n\n\n\nTrês leituras. Com o que se sabe na distribuição, o indeferimento é pouco previsível: a AUC de 0,69 sugere alguma capacidade de ordenar os pedidos, mas o Brier escalonado de 0,05 mostra que a previsão quase não melhora a taxa média. Os modelos estão bem calibrados, e o boosting quase não ganha da logística, como na base simulada. Por fim, o parecer do Ministério Público eleva a AUC de 0,69 para 0,83 e soma 66,6 pontos ao indeferimento em 30 dias, mas só existe depois da distribuição. Incluí-lo muda a pergunta de “o que se pode prever quando o pedido chega” para “o que se pode prever quando o juiz vai decidir”. Os dois modelos respondem a perguntas diferentes e devem ser apresentados como tais. Um cuidado parecido vale para características extraídas de todas as peças: algumas podem ter chegado aos autos depois da decisão, e então o modelo usa o futuro para prever o passado.\n\n\n20.9.5 O desfecho do pedido não é o desfecho da pessoa\nO indeferimento encerra o pedido na maior parte das vezes, mas não sempre. No mesmo processo, 7% dos 800 indeferimentos tiveram pedido de reconsideração, e 3% terminaram deferidos, com mediana de 12 dias depois da primeira decisão. Em outro processo, a mesma vítima pode fazer um novo pedido. Para encontrá-lo, os processos foram ligados pelas partes, com a identificação convertida em código e mantida só em memória.\n\n\n\n\n\n\n\n\nNovo pedido da mesma vítima\nDepois de deferimento\nDepois de indeferimento\n\n\n\n\nEm até 90 dias\n1,9%\n6,4%\n\n\nEm até 90 dias, contra o mesmo autor\n0,7%\n3,3%\n\n\nEm até 180 dias\n3,2%\n8,6%\n\n\nEm até 180 dias, contra o mesmo autor\n1,0%\n4,6%\n\n\n\nSomados os dois caminhos, algo entre 5% e 9% dos indeferimentos terminam em proteção deferida em até seis meses. É um limite inferior, porque diferenças na grafia dos nomes escondem parte dos retornos. A lição é de desenho: quem quer saber se a mulher foi protegida estuda a pessoa, e não o processo, e precisa ligar processos pelas partes.\n\n\n20.9.6 Limitações e lições\nO estudo tem limitações próprias. O indeferimento tardio tem poucos casos (40 a 50 por faixa depois de sete dias). Quando a hora da decisão não está na peça, ela vem do intervalo entre movimentos, e usou-se o ponto médio. Os intervalos são de horas, e a fonte da hora entra como ajuste no modelo de tempo, mas, como se viu no capítulo “Modelos para o tempo do processo”, o ponto médio é um atalho, e limites seriam mais seguros. As peças foram classificadas pela descrição do tribunal, que é heterogênea. Os resultados são associações, e não efeitos causais.\nAs lições se somam às do capítulo:\n\nTempo e desfecho são uma pergunta só; a taxa de indeferimento entre os decididos vai de 14% a 61% conforme o tempo até a decisão.\nO horizonte fixo torna o rótulo bem definido, e o pendente pode ser uma classe.\nA ausência de censura antes do horizonte deve ser verificada.\nNo Cox por desfecho, a razão de taxas mistura velocidade e direção.\nSó entram no modelo as características disponíveis no momento da previsão.\nO Brier escalonado e a calibração dizem mais que a AUC sobre a utilidade da previsão.\nO desfecho do processo não é o desfecho da pessoa.",
+    "crumbs": [
+      "Parte V — Explicação do fenômeno",
+      "<span class='chapter-number'>20</span>  <span class='chapter-title'>Prever o desfecho do processo</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P1C03-jurimetria-instrumento-pesquisa.html#slides-do-capítulo",
+    "href": "capitulos/P1C03-jurimetria-instrumento-pesquisa.html#slides-do-capítulo",
+    "title": "3  Jurimetria como instrumento de pesquisa",
+    "section": "3.5 Slides do capítulo",
+    "text": "3.5 Slides do capítulo\nVer os slides — Jurimetria como instrumento de pesquisa",
+    "crumbs": [
+      "Parte I — Fundamentos",
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Jurimetria como instrumento de pesquisa</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P1C04-litigios-desigualdades.html#slides-do-capítulo",
+    "href": "capitulos/P1C04-litigios-desigualdades.html#slides-do-capítulo",
+    "title": "4  Seleção dos litígios e desigualdades no sistema de justiça",
+    "section": "4.5 Slides do capítulo",
+    "text": "4.5 Slides do capítulo\nVer os slides — Seleção dos litígios e desigualdades no sistema de justiça",
+    "crumbs": [
+      "Parte I — Fundamentos",
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Seleção dos litígios e desigualdades no sistema de justiça</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P3C02-analise-conteudo.html#slides-do-capítulo",
+    "href": "capitulos/P3C02-analise-conteudo.html#slides-do-capítulo",
+    "title": "12  Análise de conteúdo de textos jurídicos",
+    "section": "12.13 Slides do capítulo",
+    "text": "12.13 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte III — Construção do banco de dados",
+      "<span class='chapter-number'>12</span>  <span class='chapter-title'>Análise de conteúdo de textos jurídicos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P3C03-limpeza-estruturacao.html#slides-do-capítulo",
+    "href": "capitulos/P3C03-limpeza-estruturacao.html#slides-do-capítulo",
+    "title": "13  Limpeza e estruturação de dados jurídicos",
+    "section": "13.19 Slides do capítulo",
+    "text": "13.19 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte III — Construção do banco de dados",
+      "<span class='chapter-number'>13</span>  <span class='chapter-title'>Limpeza e estruturação de dados jurídicos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P4C01-introducao-estatistica.html#slides-do-capítulo",
+    "href": "capitulos/P4C01-introducao-estatistica.html#slides-do-capítulo",
+    "title": "14  Uma Introdução à Estatística",
+    "section": "14.8 Slides do capítulo",
+    "text": "14.8 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte IV — Descrição do fenômeno",
+      "<span class='chapter-number'>14</span>  <span class='chapter-title'>Uma Introdução à Estatística</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P4C02-analise-descritiva.html#slides-do-capítulo",
+    "href": "capitulos/P4C02-analise-descritiva.html#slides-do-capítulo",
+    "title": "15  Análise descritiva de dados jurídicos",
+    "section": "15.14 Slides do capítulo",
+    "text": "15.14 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte IV — Descrição do fenômeno",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Análise descritiva de dados jurídicos</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P4C03-analise-sobrevivencia.html#slides-do-capítulo",
+    "href": "capitulos/P4C03-analise-sobrevivencia.html#slides-do-capítulo",
+    "title": "16  O tempo do processo: análise de duração",
+    "section": "16.17 Slides do capítulo",
+    "text": "16.17 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte IV — Descrição do fenômeno",
+      "<span class='chapter-number'>16</span>  <span class='chapter-title'>O tempo do processo: análise de duração</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P5C01-modelos-lineares.html#slides-do-capítulo",
+    "href": "capitulos/P5C01-modelos-lineares.html#slides-do-capítulo",
+    "title": "17  Modelos Lineares",
+    "section": "17.14 Slides do capítulo",
+    "text": "17.14 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte V — Explicação do fenômeno",
+      "<span class='chapter-number'>17</span>  <span class='chapter-title'>Modelos Lineares</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P5C02-modelos-avancados.html#slides-do-capítulo",
+    "href": "capitulos/P5C02-modelos-avancados.html#slides-do-capítulo",
+    "title": "18  Modelos Avançados",
+    "section": "18.4 Slides do capítulo",
+    "text": "18.4 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte V — Explicação do fenômeno",
+      "<span class='chapter-number'>18</span>  <span class='chapter-title'>Modelos Avançados</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P5C03-modelos-duracao.html#slides-do-capítulo",
+    "href": "capitulos/P5C03-modelos-duracao.html#slides-do-capítulo",
+    "title": "19  Modelos para o tempo do processo",
+    "section": "19.13 Slides do capítulo",
+    "text": "19.13 Slides do capítulo\nVer os slides",
+    "crumbs": [
+      "Parte V — Explicação do fenômeno",
+      "<span class='chapter-number'>19</span>  <span class='chapter-title'>Modelos para o tempo do processo</span>"
+    ]
+  },
+  {
+    "objectID": "capitulos/P5C04-previsao-desfecho.html#slides-do-capítulo",
+    "href": "capitulos/P5C04-previsao-desfecho.html#slides-do-capítulo",
+    "title": "20  Prever o desfecho do processo",
+    "section": "20.14 Slides do capítulo",
+    "text": "20.14 Slides do capítulo\nVer os slides",
     "crumbs": [
       "Parte V — Explicação do fenômeno",
       "<span class='chapter-number'>20</span>  <span class='chapter-title'>Prever o desfecho do processo</span>"

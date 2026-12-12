@@ -1,0 +1,3411 @@
+---
+title: "Limpeza e estruturação de dados jurídicos"
+subtitle: "Do registro inicial ao banco analisável"
+include-in-header:
+  text: |
+    <style>
+    .reveal .slides .resultado-projecao { font-size: inherit; }
+    .reveal .slides table { font-size: calc(1em - 1pt); }
+    .reveal .slides .resultado-projecao table { font-size: calc(.68em - 1pt); }
+    .reveal .slides svg.mermaid-js { display: block; max-width: 100% !important; max-height: 295px; margin-inline: auto; }
+    .reveal .slides svg.mermaid-js .nodeLabel,
+    .reveal .slides svg.mermaid-js .nodeLabel tspan { text-anchor: middle !important; }
+    </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
+engine: knitr
+lang: pt-BR
+execute:
+  enabled: true
+  echo: false
+  warning: false
+  message: false
+date: last-modified
+---
+
+```{r}
+#| include: false
+if (.Platform$OS.type == "windows") Sys.setlocale("LC_CTYPE", ".UTF-8")
+knitr::opts_knit$set(root.dir = normalizePath("../../.."))
+knitr::opts_chunk$set(python.reticulate = FALSE)
+```
+
+## Introdução {#limpeza-estruturacao-rev-1}
+
+- Uma base de dados não está pronta para análise apenas porque pode ser aberta no R.
+- Categorias equivalentes podem estar registradas com grafias diferentes, respostas múltiplas podem ocupar várias colunas e valores monetários podem combinar números, textos e ausências.
+- Antes de calcular frequências ou medidas estatísticas, precisamos conhecer a estrutura dos registros e documentar as decisões necessárias para torná-los comparáveis.
+
+## Introdução {#limpeza-estruturacao-rev-2}
+
+- Neste capítulo, trabalharemos com uma base composta por 700 casos inteiramente sintéticos sobre violência de gênero digital.
+- Nenhuma linha corresponde a um processo, uma pessoa ou uma decisão real.
+- Cada linha representa um caso simulado e cada coluna registra uma característica do caso, das provas ou da decisão judicial.
+- Ao final do capítulo, você deverá ser capaz de:
+  - inspecionar a estrutura de uma base de dados;
+  - identificar categorias inconsistentes e valores ausentes;
+  - documentar decisões de limpeza;
+  - padronizar variáveis categóricas;
+  - estruturar respostas múltiplas como indicadores binários;
+
+## Introdução {#limpeza-estruturacao-rev-3}
+
+- distinguir zero, ausência e registros monetários textuais;
+- validar o banco resultante antes da análise.
+
+## Como a base foi construída {#limpeza-estruturacao-rev-4}
+
+- A base foi gerada especificamente para o percurso didático deste livro. O processo de simulação começou pela criação de 700 identificadores fictícios e pela atribuição probabilística de tribunal, ano, perfil da vítima, perfil do agressor, participação da plataforma, provas, suficiência probatória, contestação, resultado e valor da indenização.
+
+## Como a base foi construída {#limpeza-estruturacao-rev-5}
+
+- As relações entre as variáveis também foram planejadas.
+- Por exemplo, a suficiência probatória depende parcialmente da quantidade de provas e da existência de contestação. O resultado da primeira instância se relaciona à suficiência, enquanto o valor positivo da indenização varia conforme características simuladas do caso.
+- Essas relações permitem que as análises posteriores encontrem padrões interpretáveis, sem reproduzir observações ou resultados individuais de uma pesquisa real.
+
+## Como a base foi construída {#limpeza-estruturacao-rev-6}
+
+- Depois de criar uma estrutura coerente, foram introduzidos deliberadamente problemas comuns em bases jurídicas: grafias diferentes para a mesma categoria, anos registrados como texto, respostas múltiplas distribuídas em várias colunas, repetição de uma prova no mesmo caso, ocorrência simultânea de `Não cita` e uma prova identificada, valores monetários em formatos diferentes e indenizações expressas em salários mínimos.
+
+## Como a base foi construída {#limpeza-estruturacao-rev-7}
+
+- O arquivo inicial contém apenas as 14 variáveis necessárias ao exercício. O objetivo não é reconstruir uma pesquisa empírica específica, mas oferecer um banco seguro e reproduzível no qual cada decisão de limpeza possa ser inspecionada e justificada.
+
+## Como a base foi construída {#limpeza-estruturacao-rev-8}
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+  A[Definição das<br/>14 variáveis] -->
+  B[Simulação de<br/>700 casos]
+  B --> C[Relações estatísticas<br/>planejadas]
+  C --> D[Inserção de problemas<br/>de qualidade]
+  D --> E[Base sintética<br/>inicial]
+  E --> F[Limpeza e<br/>estruturação]
+  F --> G[Base sintética<br/>tratada]
+```
+
+## Como a base foi construída {#limpeza-estruturacao-rev-9}
+
+- O arquivo utilizado no livro contém somente as 14 variáveis necessárias ao percurso didático deste capítulo.
+- Os casos receberam códigos sequenciais inteiramente fictícios.
+- Como não existem registros processuais subjacentes, o banco não deve ser interpretado como fonte de resultados substantivos sobre violência de gênero digital.
+- Sua finalidade é ensinar decisões de limpeza, estruturação e análise.
+
+## Importando a base didática inicial {#limpeza-estruturacao-rev-10}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Começamos carregando os pacotes utilizados na organização dos dados e importando o arquivo disponibilizado com o livro.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-1
+#| echo: false
+library(dplyr)
+library(readr)
+library(tidyr)
+library(tibble)
+library(kableExtra)
+
+base_inicial <- read_csv(
+  "dados/violencia_digital_sintetica_inicial.csv",
+  na = c("", "NA"),
+  show_col_types = FALSE
+)
+```
+
+
+- Neste momento, `base_inicial` preserva os valores que precisam ser examinados. Não devemos recodificar uma variável antes de conhecer os registros existentes e compreender seu significado substantivo.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-1
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O que cada linha representa? {#limpeza-estruturacao-rev-12}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A unidade de observação determina o significado das contagens e das medidas produzidas.
+- Nesta base, cada linha corresponde a um acórdão.
+- Assim, contar linhas significa contar acórdãos, e não pessoas, provas ou tipos de violência.
+
+- Verificamos o número de observações e de variáveis:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-2
+#| echo: false
+dim(base_inicial)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-2
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O que cada linha representa? {#limpeza-estruturacao-rev-13}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Também podemos observar as primeiras linhas sem imprimir todo o banco:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-3
+#| echo: false
+base_inicial |>
+  slice_head(n = 6)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-3
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Inspeção inicial {#limpeza-estruturacao-rev-14}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A função `glimpse()` apresenta os nomes das variáveis, seus tipos e alguns valores.
+- Essa inspeção ajuda a localizar colunas numéricas armazenadas como texto, categorias que exigem padronização e campos com respostas múltiplas.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-4
+#| echo: false
+glimpse(base_inicial)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-4
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Inspeção inicial {#limpeza-estruturacao-rev-15}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Os nomes das variáveis também podem ser examinados separadamente:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-5
+#| echo: false
+names(base_inicial)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-5
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Valores ausentes {#limpeza-estruturacao-rev-16}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Antes de alterar a base, contamos quantos valores ausentes existem em cada variável.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-6
+#| echo: false
+ausencias <- base_inicial |>
+  summarise(
+    across(
+      everything(),
+      ~ sum(is.na(.x))
+    )
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "variavel",
+    values_to = "valores_ausentes"
+  ) |>
+  arrange(desc(valores_ausentes))
+
+ausencias
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-6
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Valores ausentes {#limpeza-estruturacao-rev-17}
+
+- Uma ausência no arquivo não é necessariamente equivalente a zero ou à expressão “não consta”.
+- Essas situações serão examinadas separadamente antes de qualquer conversão.
+- O código principal deste capítulo será desenvolvido e executado em R. O trecho abaixo apresenta apenas a operação equivalente em Python e não participa da renderização dos resultados.
+
+## Valores ausentes {#limpeza-estruturacao-rev-18}
+
+```python
+import pandas as pd
+
+base_inicial = pd.read_csv(
+    "dados/violencia_digital_sintetica_inicial.csv",
+    na_values=["", "NA"]
+)
+
+print(base_inicial.shape)
+print(base_inicial.head(6))
+base_inicial.info()
+
+ausencias = (
+    base_inicial
+    .isna()
+    .sum()
+    .sort_values(ascending=False)
+)
+
+print(ausencias)
+```
+
+## Decidir antes de transformar {#limpeza-estruturacao-rev-19}
+
+- O processo de limpeza adotado neste capítulo seguirá uma sequência comum para cada variável:
+  1. listar os valores existentes;
+  2. calcular suas frequências;
+  3. identificar diferenças de grafia e significado;
+  4. definir e justificar a regra de tratamento;
+  5. criar uma nova variável sem apagar o registro inicial;
+  6. conferir o resultado da transformação.
+  - As próximas seções aplicarão esse procedimento ao tribunal, ao ano da decisão, ao perfil da vítima, ao perfil do agressor, à participação das plataformas, às provas, à suficiência probatória, à decisão de primeira instância e aos valores de indenização.
+
+## Decidir antes de transformar {#limpeza-estruturacao-rev-20}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O objeto `base_limpa` parte de uma cópia da base inicial.
+- Cada seção acrescentará a ele as variáveis tratadas, preservando os registros originais.
+- Desse modo, o banco final será o resultado acumulado e reproduzível de toda a sequência de limpeza.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-7
+#| echo: false
+base_limpa <- base_inicial
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-7
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Tribunal {#limpeza-estruturacao-rev-21}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `Tribunal:` identifica o tribunal responsável por cada acórdão. Começamos verificando suas categorias e frequências:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-8
+#| echo: false
+frequencia_tribunal <- base_limpa |>
+  count(
+    tribunal_original = `Tribunal:`,
+    name = "numero_acordaos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_acordaos / sum(numero_acordaos),
+      1
+    )
+  )
+
+frequencia_tribunal
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-8
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Tribunal {#limpeza-estruturacao-rev-22}
+
+- Não há valores ausentes nem grafias inconsistentes nessa variável.
+- Manteremos as categorias sintéticas `Tribunal A` a `Tribunal F` como recebidas. O nome curto `tribunal` será atribuído somente na construção do banco final.
+- A distribuição entre os tribunais é desigual: o Tribunal A reúne 443 casos e o Tribunal B, 147, enquanto os outros quatro tribunais somam 110 casos.
+- Essa característica foi planejada para permitir a discussão sobre grupos com tamanhos diferentes.
+- Ela não exige ponderação automática na limpeza, mas deverá ser considerada nas comparações posteriores.
+
+## Ano da decisão {#limpeza-estruturacao-rev-23}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `Ano da decisão` foi recebida como texto.
+- Além dos anos registrados com a terminação `.0`, encontramos um erro gráfico (`2O23`) e três expressões que indicam ausência da informação: `Não cita`, `Não identificada` e `Não informa`.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-9
+#| echo: false
+base_limpa |>
+  count(
+    ano_original = `Ano da decisão`,
+    name = "numero_acordaos",
+    sort = FALSE
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-9
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Ano da decisão {#limpeza-estruturacao-rev-24}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Criamos `ano_decisao` como uma variável inteira. O valor `2O23` é corrigido para 2023 porque a letra `O` substituiu o algarismo zero.
+- As expressões que não identificam o ano são convertidas em `NA`.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-10
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    ano_decisao = case_when(
+      `Ano da decisão` == "2O23" ~ 2023L,
+
+      grepl(
+        "^[0-9]{4}([.]0)?$",
+        `Ano da decisão`
+      ) ~ as.integer(
+        suppressWarnings(
+          parse_number(`Ano da decisão`)
+        )
+      ),
+
+      TRUE ~ NA_integer_
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-10
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Ano da decisão {#limpeza-estruturacao-rev-25}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Conferimos a transformação e contabilizamos os registros sem ano identificável:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-11
+#| echo: false
+base_limpa |>
+  count(
+    ano_original = `Ano da decisão`,
+    ano_decisao,
+    name = "numero_acordaos",
+    sort = FALSE
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-11
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Ano da decisão {#limpeza-estruturacao-rev-26}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Ano da decisão:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-12
+#| echo: false
+sum(is.na(base_limpa$ano_decisao))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-12
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Ano da decisão {#limpeza-estruturacao-rev-27}
+
+- Oito acórdãos permanecem sem ano.
+- Eles não serão excluídos da base, mas não poderão integrar operações que dependam de uma referência temporal, como a atualização monetária pelo IPCA.
+- O trecho abaixo apresenta o mesmo tratamento do ano em Python. Ele não é executado na renderização do capítulo.
+
+## Ano da decisão {#limpeza-estruturacao-rev-28}
+
+```python
+import numpy as np
+import pandas as pd
+
+ano_texto = base_limpa["Ano da decisão"].replace({
+    "2O23": "2023"
+})
+
+base_limpa["ano_decisao"] = pd.to_numeric(
+    ano_texto,
+    errors="coerce"
+).astype("Int64")
+```
+
+## Perfil da vítima {#limpeza-estruturacao-rev-29}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Começamos examinando os valores registrados na variável `Vítima:`. A tabela de frequência permite conhecer as categorias antes de definir qualquer agrupamento.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-13
+#| echo: false
+frequencia_vitima <- base_inicial |>
+  count(
+    vitima_original = `Vítima:`,
+    name = "numero_casos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_casos / sum(numero_casos),
+      1
+    )
+  )
+
+frequencia_vitima
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-13
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Perfil da vítima {#limpeza-estruturacao-rev-30}
+
+- Os registros combinam duas informações: o perfil de gênero e a presença de uma ou mais vítimas.
+- Para a finalidade deste capítulo, a nova variável representará o perfil, sem procurar medir o número de vítimas.
+- Por isso, as formas no singular e no plural serão reunidas.
+- O registro `Homem (backlash)` será agrupado com `Homem`.
+- Essa classificação preserva o tratamento utilizado na análise que deu origem à base.
+- As categorias mistas serão reunidas em `Homem e mulher`, enquanto `Não cita` será registrado como `Não informado`.
+
+## Perfil da vítima {#limpeza-estruturacao-rev-31}
+
+| Registro original | Perfil tratado |
+|---|---|
+| Mulher; Mulheres | Mulher |
+| Homem; Homens; Homem (backlash) | Homem |
+| Homem e mulher; Homens e mulheres | Homem e mulher |
+| Não cita; valor ausente | Não informado |
+
+## Criando a variável tratada {#limpeza-estruturacao-rev-32}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Preservamos `Vítima:` e criamos `perfil_vitima`. Essa prática mantém o registro recebido e permite conferir a transformação.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-14
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    perfil_vitima = case_when(
+      tolower(trimws(`Vítima:`)) %in% c(
+        "mulher",
+        "mulheres"
+      ) ~ "Mulher",
+
+      tolower(trimws(`Vítima:`)) %in% c(
+        "homem",
+        "homens",
+        "homem (backlash)"
+      ) ~ "Homem",
+
+      tolower(trimws(`Vítima:`)) %in% c(
+        "homem e mulher",
+        "homens e mulheres"
+      ) ~ "Homem e mulher",
+
+      tolower(trimws(`Vítima:`)) == "não cita" ~ "Não informado",
+      is.na(`Vítima:`) ~ "Não informado",
+      TRUE ~ "Revisar"
+    )
+  )
+```
+
+
+- A categoria `Revisar` evita que valores inesperados sejam incorporados silenciosamente a um grupo.
+- Se a fonte for atualizada e passar a conter uma nova categoria, ela permanecerá visível até que seu significado seja examinado.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-14
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-34}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Primeiro, cruzamos os valores originais com a classificação produzida:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-15
+#| echo: false
+conferencia_vitima <- base_limpa |>
+  count(
+    vitima_original = `Vítima:`,
+    perfil_vitima,
+    name = "numero_casos",
+    sort = TRUE
+  )
+
+conferencia_vitima
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-15
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-35}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Depois, examinamos a distribuição da variável tratada:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-16
+#| echo: false
+base_limpa |>
+  count(
+    perfil_vitima,
+    name = "numero_casos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_casos / sum(numero_casos),
+      1
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-16
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-36}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Por fim, verificamos se algum registro ficou pendente de revisão:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-17
+#| echo: false
+sum(base_limpa$perfil_vitima == "Revisar")
+```
+
+
+- O trecho abaixo apresenta a mesma classificação em Python. Ele não é executado na renderização do capítulo.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-17
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-38}
+
+```python
+import numpy as np
+
+base_limpa = base_inicial.copy()
+
+base_limpa["perfil_vitima"] = np.select(
+    [
+        base_limpa["Vítima:"].isin([
+            "Mulher",
+            "Mulheres"
+        ]),
+        base_limpa["Vítima:"].isin([
+            "Homem",
+            "Homens",
+            "Homem (backlash)"
+        ]),
+        base_limpa["Vítima:"].isin([
+            "Homem e mulher",
+            "Homens e mulheres"
+        ]),
+        base_limpa["Vítima:"].eq("Não cita") |
+        base_limpa["Vítima:"].isna()
+    ],
+    [
+        "Mulher",
+        "Homem",
+        "Homem e mulher",
+        "Não informado"
+    ],
+    default="Revisar"
+)
+
+print(
+    base_limpa["perfil_vitima"]
+    .value_counts(dropna=False)
+)
+```
+
+## Perfil do agressor {#limpeza-estruturacao-rev-39}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Aplicamos o mesmo procedimento à variável `Agressor/a:`. Antes da transformação, examinamos todos os valores registrados e suas frequências.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-18
+#| echo: false
+frequencia_agressor <- base_limpa |>
+  count(
+    agressor_original = `Agressor/a:`,
+    name = "numero_casos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_casos / sum(numero_casos),
+      1
+    )
+  )
+
+frequencia_agressor
+```
+
+
+- Além das formas no singular e no plural, encontramos uma vírgula em `Mulher,` e registros referentes a empresas ou outras instituições.
+- Essas organizações não devem ser classificadas como homem ou mulher.
+- Por isso, receberão uma categoria própria.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-18
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Perfil do agressor {#limpeza-estruturacao-rev-41}
+
+| Registro original | Perfil tratado |
+|---|---|
+| Mulher; Mulher,; Mulheres | Mulher |
+| Homem; Homens; Homem (backlash) | Homem |
+| Homem e mulher | Homem e mulher |
+| Empresa; Empresa de transporte; Grupo Cidade de Comunicação; Hotel; Igreja; Partido Político | Organização |
+| Não cita; valor ausente | Não informado |
+
+## Criando a variável tratada {#limpeza-estruturacao-rev-42}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Preservamos `Agressor/a:` e acrescentamos `perfil_agressor` ao objeto que já contém o tratamento do perfil da vítima.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-19
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    perfil_agressor = case_when(
+      tolower(trimws(`Agressor/a:`)) %in% c(
+        "mulher",
+        "mulher,",
+        "mulheres"
+      ) ~ "Mulher",
+
+      tolower(trimws(`Agressor/a:`)) %in% c(
+        "homem",
+        "homens",
+        "homem (backlash)"
+      ) ~ "Homem",
+
+      tolower(trimws(`Agressor/a:`)) == "homem e mulher" ~
+        "Homem e mulher",
+
+      tolower(trimws(`Agressor/a:`)) %in% c(
+        "empresa",
+        "empresa de transporte",
+        "grupo cidade de comunicação",
+        "hotel",
+        "igreja",
+        "partido político"
+      ) ~ "Organização",
+
+      tolower(trimws(`Agressor/a:`)) == "não cita" ~
+        "Não informado",
+
+      is.na(`Agressor/a:`) ~
+        "Não informado",
+
+      TRUE ~ "Revisar"
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-19
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-43}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Cruzamos os registros recebidos com as categorias criadas:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-20
+#| echo: false
+conferencia_agressor <- base_limpa |>
+  count(
+    agressor_original = `Agressor/a:`,
+    perfil_agressor,
+    name = "numero_casos",
+    sort = TRUE
+  )
+
+conferencia_agressor
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-20
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-44}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Em seguida, verificamos a distribuição da variável tratada:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-21
+#| echo: false
+base_limpa |>
+  count(
+    perfil_agressor,
+    name = "numero_casos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_casos / sum(numero_casos),
+      1
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-21
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-45}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Por fim, confirmamos se existe algum valor pendente de classificação:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-22
+#| echo: false
+sum(base_limpa$perfil_agressor == "Revisar")
+```
+
+
+- O trecho abaixo apresenta a mesma classificação em Python. Ele não é executado na renderização do capítulo.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-22
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo a transformação {#limpeza-estruturacao-rev-47}
+
+```python
+import numpy as np
+
+base_limpa["perfil_agressor"] = np.select(
+    [
+        base_limpa["Agressor/a:"].isin([
+            "Mulher",
+            "Mulher,",
+            "Mulheres"
+        ]),
+        base_limpa["Agressor/a:"].isin([
+            "Homem",
+            "Homens",
+            "Homem (backlash)"
+        ]),
+        base_limpa["Agressor/a:"].eq("Homem e mulher"),
+        base_limpa["Agressor/a:"].isin([
+            "Empresa",
+            "Empresa de transporte",
+            "Grupo Cidade de Comunicação",
+            "Hotel",
+            "Igreja",
+            "Partido Político"
+        ]),
+        base_limpa["Agressor/a:"].eq("Não cita") |
+        base_limpa["Agressor/a:"].isna()
+    ],
+    [
+        "Mulher",
+        "Homem",
+        "Homem e mulher",
+        "Organização",
+        "Não informado"
+    ],
+    default="Revisar"
+)
+
+print(
+    base_limpa["perfil_agressor"]
+    .value_counts(dropna=False)
+)
+```
+
+## Participação da plataforma na ação {#limpeza-estruturacao-rev-48}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `A plataforma é parte na ação:` informa se uma plataforma digital integra a relação processual.
+- Começamos examinando seus valores e frequências.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-23
+#| echo: false
+frequencia_plataforma_parte <- base_limpa |>
+  count(
+    plataforma_original =
+      `A plataforma é parte na ação:`,
+    name = "numero_casos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_casos / sum(numero_casos),
+      1
+    )
+  )
+
+frequencia_plataforma_parte
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-23
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Participação da plataforma na ação {#limpeza-estruturacao-rev-49}
+
+- A inspeção mostra somente as categorias `Sim` e `Não`, sem valores ausentes ou grafias inconsistentes.
+- Portanto, não há transformação substantiva a realizar. A limpeza de dados também pode confirmar que uma variável já está adequada para a análise. O nome curto `plataforma_parte` será atribuído apenas na construção do banco final.
+
+## Tipos de prova {#limpeza-estruturacao-rev-50}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- As provas constituem uma variável de múltipla resposta.
+- Um mesmo acórdão pode mencionar mais de um meio de prova, e esses registros estão distribuídos em quatro colunas: `Quais são as provas: prova_1`, `prova_2`, `prova_3` e `prova_4`. O banco permanece em formato largo, com uma linha por acórdão.
+- Para inspecionar e classificar as respostas, criaremos apenas um objeto auxiliar em formato longo.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-24
+#| echo: false
+colunas_prova <- c(
+  "Quais são as provas: prova_1",
+  "prova_2",
+  "prova_3",
+  "prova_4"
+)
+
+provas_longas <- base_limpa |>
+  select(id_caso, all_of(colunas_prova)) |>
+  pivot_longer(
+    cols = all_of(colunas_prova),
+    names_to = "posicao_prova",
+    values_to = "prova_original"
+  ) |>
+  filter(
+    !is.na(prova_original),
+    trimws(prova_original) != ""
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-24
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Tipos de prova {#limpeza-estruturacao-rev-51}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O formato auxiliar permite examinar todas as denominações sem alterar a unidade de observação do banco principal.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-25
+#| echo: false
+provas_longas |>
+  count(
+    prova_original,
+    name = "numero_registros",
+    sort = TRUE
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-25
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Tipos de prova {#limpeza-estruturacao-rev-52}
+
+- A inspeção revela 26 denominações.
+- Parte dessa variedade decorre de diferenças de grafia, como `Prova documental` e `Prova Documental`.
+- Outra parte é substantiva: `Print`, `Testemunha`, `Áudio` e `Ata notarial`, por exemplo, representam meios de prova distintos.
+- Para tornar os registros comparáveis, adotamos categorias didáticas comuns na descrição de meios de prova:
+  - prova documental;
+  - print;
+  - depoimento e prova testemunhal;
+  - áudio e vídeo;
+  - IMEI, IP ou URL;
+  - boletim de ocorrência;
+  - imagem;
+  - ata notarial;
+  - outros;
+  - não cita.
+
+## Construindo o dicionário de classificação {#limpeza-estruturacao-rev-53}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O dicionário abaixo torna explícita a correspondência entre cada registro original e a categoria analítica. A categoria `Outros` reúne meios pouco frequentes que não formam, isoladamente, grupos adequados para a comparação proposta.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-26
+#| echo: false
+provas_classificadas <- provas_longas |>
+  mutate(
+    categoria_prova = case_when(
+      prova_original %in% c(
+        "Prova documental",
+        "Prova Documental",
+        "Contrato",
+        "E-mail",
+        "Transcrição do storie",
+        "Transcrição de e-mail",
+        "Transcrição de dialogo",
+        "Transcrição das postagens",
+        "Transcrição das mensagens",
+        "Processo criminal"
+      ) ~ "Prova documental",
+
+      prova_original == "Print" ~ "Print",
+
+      prova_original %in% c(
+        "Testemunha",
+        "Depoimento",
+        "Relato de informante",
+        "Prova oral",
+        "Prova Oral"
+      ) ~ "Depoimento e prova testemunhal",
+
+      prova_original %in% c(
+        "Áudio e vídeo",
+        "Áudio",
+        "Vídeo",
+        "Gravações da reportagem",
+        "Gravação de áudios",
+        "Gravação de áudio",
+        "Gravação de vídeo",
+        "Gravação Telefonica clandestina"
+      ) ~ "Áudio e vídeo",
+
+      prova_original %in% c(
+        "IMEI",
+        "Endereço de IP",
+        "Link URL"
+      ) ~ "IMEI/IP/URL",
+
+      prova_original %in% c(
+        "Boletim de ocorrência",
+        "Boletim de Ocorrência"
+      ) ~ "Boletim de ocorrência",
+
+      prova_original %in% c(
+        "Imagem",
+        "Gif"
+      ) ~ "Imagem",
+
+      prova_original == "Ata notarial" ~
+        "Ata notarial",
+
+      prova_original == "Não cita" ~ "Não cita",
+
+      TRUE ~ "Outros"
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-26
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Construindo o dicionário de classificação {#limpeza-estruturacao-rev-54}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Conferimos o dicionário cruzando os valores recebidos com as categorias atribuídas:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-27
+#| echo: false
+provas_classificadas |>
+  count(
+    prova_original,
+    categoria_prova,
+    name = "numero_registros",
+    sort = TRUE
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-27
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Registros repetidos no mesmo acórdão {#limpeza-estruturacao-rev-55}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Antes de contar processos, precisamos verificar se um mesmo tipo de prova foi registrado mais de uma vez no mesmo acórdão.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-28
+#| echo: false
+provas_repetidas <- provas_classificadas |>
+  count(
+    id_caso,
+    prova_original,
+    name = "numero_repeticoes"
+  ) |>
+  filter(numero_repeticoes > 1)
+
+provas_repetidas
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-28
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Registros repetidos no mesmo acórdão {#limpeza-estruturacao-rev-56}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Foram encontrados sete casos com repetição exata de uma denominação.
+- Como o objetivo é identificar se cada caso registra determinado tipo de prova, e não quantas vezes a mesma resposta ocupou as quatro colunas, essas repetições serão contabilizadas apenas uma vez.
+
+- O caso dos prints ilustra o efeito da decisão. O banco contém 120 registros preenchidos como `Print`, mas eles correspondem a 119 casos distintos.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-29
+#| echo: false
+provas_classificadas |>
+  filter(categoria_prova == "Print") |>
+  summarise(
+    numero_registros = n(),
+    numero_acordaos = n_distinct(id_caso)
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-29
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O significado de “Não cita” {#limpeza-estruturacao-rev-57}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- `Não cita` indica que o caso simulado não especifica o tipo de prova. A expressão não permite concluir que nenhuma prova existia.
+- Além disso, 20 casos registram simultaneamente `Não cita` e alguma prova identificada.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-30
+#| echo: false
+classificacao_nao_cita <- provas_classificadas |>
+  distinct(id_caso, categoria_prova) |>
+  group_by(id_caso) |>
+  summarise(
+    registra_nao_cita =
+      any(categoria_prova == "Não cita"),
+    registra_prova_identificada =
+      any(categoria_prova != "Não cita"),
+    .groups = "drop"
+  ) |>
+  filter(registra_nao_cita) |>
+  mutate(
+    situacao = if_else(
+      registra_prova_identificada,
+      "Não cita acompanhado de prova identificada",
+      "Somente não cita"
+    )
+  )
+
+classificacao_nao_cita |>
+  count(situacao, name = "numero_acordaos") |>
+  kbl(
+    col.names = c("Situação", "Acórdãos"),
+    align = "c",
+    caption = "Formas de ocorrência da categoria ‘Não cita’"
+  ) |>
+  kable_styling(full_width = FALSE)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-30
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O significado de “Não cita” {#limpeza-estruturacao-rev-58}
+
+- Quando `Não cita` aparece acompanhado de alguma prova identificada, prevalece a informação mais específica: mantemos as provas identificadas e não classificamos o acórdão como um caso sem tipo de prova informado.
+- Quando `Não cita` aparece sozinho, preservamos a informação de que o acórdão não especifica o meio probatório.
+- Essa é uma decisão de limpeza, não uma correção do conteúdo do acórdão.
+
+## O significado de “Não cita” {#limpeza-estruturacao-rev-59}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Para preservar uma linha por acórdão e permitir múltiplos tipos de prova, resumimos as categorias em indicadores binários.
+- Cada indicador recebe `1` quando a categoria está registrada e `0` quando não está.
+- Essa estrutura larga será utilizada no capítulo de análise descritiva. A deduplicação garante que cada acórdão seja contado no máximo uma vez em cada categoria.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-31
+#| echo: false
+provas_por_caso <- provas_classificadas |>
+  group_by(id_caso) |>
+  summarise(
+    prova_documental = as.integer(
+      any(categoria_prova == "Prova documental")
+    ),
+    prova_print = as.integer(
+      any(categoria_prova == "Print")
+    ),
+    prova_depoimento_testemunhal = as.integer(
+      any(
+        categoria_prova ==
+          "Depoimento e prova testemunhal"
+      )
+    ),
+    prova_audio_video = as.integer(
+      any(categoria_prova == "Áudio e vídeo")
+    ),
+    prova_imei_ip_url = as.integer(
+      any(categoria_prova == "IMEI/IP/URL")
+    ),
+    prova_boletim_ocorrencia = as.integer(
+      any(categoria_prova == "Boletim de ocorrência")
+    ),
+    prova_imagem = as.integer(
+      any(categoria_prova == "Imagem")
+    ),
+    prova_ata_notarial = as.integer(
+      any(categoria_prova == "Ata notarial")
+    ),
+    prova_outros = as.integer(
+      any(categoria_prova == "Outros")
+    ),
+    prova_nao_cita = as.integer(
+      any(categoria_prova == "Não cita") &
+        !any(categoria_prova != "Não cita")
+    ),
+    .groups = "drop"
+  )
+
+base_limpa <- base_limpa |>
+  left_join(provas_por_caso, by = "id_caso")
+```
+
+
+- As quatro colunas originais permanecem em `base_limpa`.
+- Os indicadores não substituem a fonte; registram, de forma reproduzível, a presença ou ausência de cada categoria no banco final.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-31
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Suficiência probatória {#limpeza-estruturacao-rev-61}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `As provas foram consideradas suficientes pelo juiz/juíza?` registra se o conjunto probatório foi considerado suficiente na decisão examinada.
+- Ela não representa uma avaliação realizada pelos autores sobre a qualidade da prova.
+- Trata-se da codificação da avaliação expressa no acórdão.
+
+- Começamos examinando os valores recebidos:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-32
+#| echo: false
+frequencia_suficiencia <- base_limpa |>
+  count(
+    suficiencia_original =
+      `As provas foram consideradas suficientes pelo juiz/juíza?`,
+    name = "numero_acordaos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_acordaos / sum(numero_acordaos),
+      1
+    )
+  )
+
+frequencia_suficiencia
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-32
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Suficiência probatória {#limpeza-estruturacao-rev-62}
+
+- A variável contém apenas as respostas `Sim` e `Não`, sem valores ausentes ou grafias divergentes.
+- Portanto, não precisamos reagrupar nem recodificar suas categorias. O resultado indica 596 casos nos quais as provas foram consideradas suficientes e 104 nos quais foram consideradas insuficientes. O nome curto `suficiencia_probatoria` será atribuído somente na construção do banco final.
+
+## Contestação da prova {#limpeza-estruturacao-rev-63}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `Houve contestação sobre a forma de apresentação ou obtenção das provas?` registra se a produção ou a apresentação da prova foi questionada no acórdão.
+- Essa informação é diferente da suficiência probatória: uma prova pode ser contestada e, ainda assim, o conjunto probatório pode ser considerado suficiente.
+
+- Nesta etapa, trataremos apenas a estrutura da variável. A relação entre contestação e suficiência será examinada no capítulo de análise descritiva.
+
+- Começamos verificando os valores registrados:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-33
+#| echo: false
+frequencia_contestacao <- base_limpa |>
+  count(
+    contestacao_original =
+      `Houve contestação sobre a forma de apresentação ou obtenção das provas?`,
+    name = "numero_acordaos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_acordaos / sum(numero_acordaos),
+      1
+    )
+  )
+
+frequencia_contestacao
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-33
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Contestação da prova {#limpeza-estruturacao-rev-64}
+
+- O campo contém apenas as respostas `Sim` e `Não`, sem valores ausentes ou grafias divergentes. Não há necessidade de reagrupar nem recodificar suas categorias. O resultado indica 63 casos com contestação sobre a forma de apresentação ou obtenção da prova e 637 sem contestação registrada. O nome curto `contestacao_prova` será atribuído somente na construção do banco final.
+
+## Decisão de primeira instância {#limpeza-estruturacao-rev-65}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `Decisão da primeira instância` registra o resultado do julgamento no primeiro grau.
+- Ela distingue pedidos procedentes, parcialmente procedentes e improcedentes.
+- Essa distinção deve ser preservada na variável categórica, pois a procedência parcial não equivale integralmente a nenhum dos outros resultados.
+
+- Começamos examinando os valores originais:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-34
+#| echo: false
+frequencia_primeira_instancia <- base_limpa |>
+  count(
+    decisao_original = `Decisão da primeira instância`,
+    name = "numero_acordaos",
+    sort = TRUE
+  ) |>
+  mutate(
+    percentual = round(
+      100 * numero_acordaos / sum(numero_acordaos),
+      1
+    )
+  )
+
+frequencia_primeira_instancia
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-34
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Decisão de primeira instância {#limpeza-estruturacao-rev-66}
+
+- A inspeção revela uma diferença apenas gráfica: `Improcedente` também aparece uma vez com inicial minúscula.
+- Há ainda dois acórdãos em que a decisão de primeira instância `Não consta`.
+- Não devemos inferir o resultado a partir do valor da indenização. A falta dessa informação no acórdão é diferente de uma decisão improcedente e deve permanecer identificável no banco.
+
+## Padronizando o resultado {#limpeza-estruturacao-rev-67}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Preservamos a coluna original e criamos `resultado_primeira_instancia`:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-35
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    resultado_primeira_instancia = case_when(
+      `Decisão da primeira instância` == "Procedente" ~
+        "Procedente",
+
+      `Decisão da primeira instância` ==
+        "Parcialmente procedente" ~
+        "Parcialmente procedente",
+
+      `Decisão da primeira instância` %in% c(
+        "Improcedente",
+        "improcedente"
+      ) ~ "Improcedente",
+
+      `Decisão da primeira instância` == "Não consta" ~
+        "Não consta",
+
+      is.na(`Decisão da primeira instância`) ~
+        "Não consta",
+
+      TRUE ~ "Revisar"
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-35
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Padronizando o resultado {#limpeza-estruturacao-rev-68}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Conferimos a correspondência entre os registros originais e a variável tratada:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-36
+#| echo: false
+base_limpa |>
+  count(
+    decisao_original = `Decisão da primeira instância`,
+    resultado_primeira_instancia,
+    name = "numero_acordaos",
+    sort = TRUE
+  )
+```
+
+
+- Após a padronização, temos 317 decisões procedentes, 178 parcialmente procedentes, 203 improcedentes e duas em que o resultado não consta.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-36
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Criando um indicador de procedência {#limpeza-estruturacao-rev-70}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Em algumas análises, a pergunta de interesse pode ser mais restrita: o pedido foi julgado integralmente procedente?
+- Para responder a essa pergunta, criamos `procedente_bin`:
+
+  - `1`: decisão procedente;
+
+  - `0`: decisão parcialmente procedente ou improcedente;
+
+  - `NA`: o resultado da primeira instância não consta.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-37
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    procedente_bin = case_when(
+      resultado_primeira_instancia == "Procedente" ~ 1L,
+
+      resultado_primeira_instancia %in% c(
+        "Parcialmente procedente",
+        "Improcedente"
+      ) ~ 0L,
+
+      resultado_primeira_instancia == "Não consta" ~
+        NA_integer_,
+
+      TRUE ~ NA_integer_
+    )
+  )
+```
+
+
+- Essa codificação não substitui a variável categórica.
+- Ela responde a uma pergunta específica e considera a procedência parcial como `0`.
+- Caso a pergunta de pesquisa mude, outra codificação poderá ser necessária.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-37
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo as variáveis criadas {#limpeza-estruturacao-rev-72}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Conferindo as variáveis criadas:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-38
+#| echo: false
+base_limpa |>
+  count(
+    resultado_primeira_instancia,
+    procedente_bin,
+    name = "numero_acordaos",
+    sort = TRUE
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-38
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo as variáveis criadas {#limpeza-estruturacao-rev-73}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Verificamos também se algum resultado ficou pendente de classificação:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-39
+#| echo: false
+sum(base_limpa$resultado_primeira_instancia == "Revisar")
+```
+
+
+- O trecho abaixo apresenta as mesmas transformações em Python. Ele não é executado na renderização do capítulo.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-39
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Conferindo as variáveis criadas {#limpeza-estruturacao-rev-75}
+
+```python
+import numpy as np
+
+coluna_decisao = "Decisão da primeira instância"
+
+base_limpa["resultado_primeira_instancia"] = np.select(
+    [
+        base_limpa[coluna_decisao].eq("Procedente"),
+        base_limpa[coluna_decisao].eq(
+            "Parcialmente procedente"
+        ),
+        base_limpa[coluna_decisao].isin([
+            "Improcedente",
+            "improcedente"
+        ]),
+        base_limpa[coluna_decisao].eq("Não consta") |
+        base_limpa[coluna_decisao].isna()
+    ],
+    [
+        "Procedente",
+        "Parcialmente procedente",
+        "Improcedente",
+        "Não consta"
+    ],
+    default="Revisar"
+)
+
+base_limpa["procedente_bin"] = np.select(
+    [
+        base_limpa["resultado_primeira_instancia"].eq(
+            "Procedente"
+        ),
+        base_limpa["resultado_primeira_instancia"].isin([
+            "Parcialmente procedente",
+            "Improcedente"
+        ])
+    ],
+    [1, 0],
+    default=np.nan
+)
+
+print(
+    base_limpa[[
+        "resultado_primeira_instancia",
+        "procedente_bin"
+    ]]
+    .value_counts(dropna=False)
+)
+```
+
+## Valor da indenização em primeira instância {#limpeza-estruturacao-rev-76}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A variável `Valor da indenização na primeira instância (danos morais) | vítima 1` combina três formas de registro: valores numéricos em reais, valores expressos em salários mínimos e casos em que a informação não consta.
+- Antes de calcular medidas descritivas, precisamos converter os registros para uma unidade comum e preservar a forma pela qual cada valor foi obtido.
+
+- Começamos examinando os registros mais frequentes:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-40
+#| echo: false
+frequencia_valor_indenizacao <- base_limpa |>
+  count(
+    valor_original =
+      `Valor da indenização na primeira instância (danos morais) | vítima 1`,
+    name = "numero_acordaos",
+    sort = TRUE
+  )
+
+frequencia_valor_indenizacao
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-40
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Valor da indenização em primeira instância {#limpeza-estruturacao-rev-77}
+
+- O valor zero não será tratado como ausência.
+- Ele pode representar a inexistência de indenização em primeira instância e, por isso, tem significado diferente de um campo vazio ou de `Não consta`.
+
+## Identificando a forma de registro {#limpeza-estruturacao-rev-78}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Criamos `forma_registro_valor` para documentar como o valor numérico foi obtido:
+
+  - `Valor informado em reais`: o banco já apresenta um valor numérico;
+
+  - `Convertido de salários mínimos`: o registro informa uma quantidade de salários mínimos;
+
+  - `Não informado`: o campo está vazio ou contém `Não consta`.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-41
+#| echo: false
+converter_numero_br <- function(x) {
+  vapply(
+    x,
+    function(valor) {
+      if (is.na(valor)) {
+        return(NA_real_)
+      }
+
+      texto <- gsub("R$", "", valor, fixed = TRUE)
+      texto <- gsub(" ", "", texto, fixed = TRUE)
+
+      if (grepl(",", texto, fixed = TRUE)) {
+        texto <- gsub(".", "", texto, fixed = TRUE)
+        texto <- sub(",", ".", texto, fixed = TRUE)
+      } else if (grepl(
+        "^[0-9]{1,3}(\\.[0-9]{3})+$",
+        texto
+      )) {
+        texto <- gsub(".", "", texto, fixed = TRUE)
+      }
+
+      suppressWarnings(as.numeric(texto))
+    },
+    numeric(1)
+  )
+}
+
+base_limpa <- base_limpa |>
+  mutate(
+    valor_indenizacao_original =
+      `Valor da indenização na primeira instância (danos morais) | vítima 1`,
+
+    forma_registro_valor = case_when(
+      is.na(valor_indenizacao_original) ~
+        "Não informado",
+
+      valor_indenizacao_original == "Não consta" ~
+        "Não informado",
+
+      grepl(
+        "salários mínimos",
+        valor_indenizacao_original,
+        fixed = TRUE
+      ) ~ "Convertido de salários mínimos",
+
+      !is.na(
+        converter_numero_br(
+          valor_indenizacao_original
+        )
+      ) ~ "Valor informado em reais",
+
+      TRUE ~ "Revisar"
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-41
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Identificando a forma de registro {#limpeza-estruturacao-rev-79}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Conferimos se todos os formatos foram reconhecidos:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-42
+#| echo: false
+base_limpa |>
+  count(
+    forma_registro_valor,
+    name = "numero_acordaos",
+    sort = TRUE
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-42
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Convertendo os valores em salários mínimos {#limpeza-estruturacao-rev-80}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Há nove registros expressos em salários mínimos. Para convertê-los, utilizamos o valor vigente no ano do caso simulado:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-43
+#| echo: false
+tabela_salario_minimo <- tribble(
+  ~ano_referencia, ~salario_minimo,
+  2010L, 510,
+  2011L, 545,
+  2012L, 622,
+  2013L, 678,
+  2014L, 724,
+  2015L, 788,
+  2016L, 880,
+  2017L, 937,
+  2018L, 954,
+  2019L, 998,
+  2020L, 1045,
+  2021L, 1100,
+  2022L, 1212,
+  2023L, 1320,
+  2024L, 1412,
+  2025L, 1518
+)
+
+tabela_salario_minimo |>
+  kbl(
+    col.names = c("Ano de referência", "Salário mínimo"),
+    align = "c",
+    caption = "Salários mínimos utilizados na conversão",
+    format.args = list(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) |>
+  kable_styling(full_width = FALSE)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-43
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Convertendo os valores em salários mínimos {#limpeza-estruturacao-rev-81}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Os valores correspondem ao salário mínimo nacional adotado como referência anual.
+- Nos anos em que houve mais de um valor, utilizamos o valor vigente em julho, mantendo o mesmo critério temporal adotado posteriormente para o IPCA.
+
+- A base informa apenas o ano simulado do caso.
+- Por isso, utilizamos o salário mínimo de referência daquele ano como aproximação. A variável `forma_registro_valor` permite identificar os valores afetados por essa decisão.
+
+- Extraímos a quantidade de salários mínimos e incorporamos a tabela de referência ao ano já tratado anteriormente:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-44
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    valor_extraido = converter_numero_br(
+      valor_indenizacao_original
+    ),
+
+    quantidade_salarios_minimos = if_else(
+      forma_registro_valor ==
+        "Convertido de salários mínimos",
+      suppressWarnings(
+        parse_number(valor_indenizacao_original)
+      ),
+      NA_real_
+    )
+  ) |>
+  left_join(
+    tabela_salario_minimo,
+    by = c("ano_decisao" = "ano_referencia")
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-44
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Convertendo os valores em salários mínimos {#limpeza-estruturacao-rev-82}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Agora criamos `valor_indenizacao_nominal`, expresso em reais correntes:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-45
+#| echo: false
+base_limpa <- base_limpa |>
+  mutate(
+    valor_indenizacao_nominal = case_when(
+      forma_registro_valor ==
+        "Valor informado em reais" ~ valor_extraido,
+
+      forma_registro_valor ==
+        "Convertido de salários mínimos" ~
+        quantidade_salarios_minimos * salario_minimo,
+
+      forma_registro_valor == "Não informado" ~
+        NA_real_,
+
+      TRUE ~ NA_real_
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-45
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Convertendo os valores em salários mínimos {#limpeza-estruturacao-rev-83}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Conferimos os nove registros convertidos:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-46
+#| echo: false
+base_limpa |>
+  filter(
+    forma_registro_valor ==
+      "Convertido de salários mínimos"
+  ) |>
+  select(
+    id_caso,
+    `Ano da decisão`,
+    valor_indenizacao_original,
+    quantidade_salarios_minimos,
+    salario_minimo,
+    valor_indenizacao_nominal
+  ) |>
+  kbl(
+    col.names = c(
+      "Caso",
+      "Ano",
+      "Registro original",
+      "Quantidade de salários mínimos",
+      "Salário mínimo",
+      "Valor nominal"
+    ),
+    align = "c",
+    caption = "Conversão dos registros em salários mínimos",
+    format.args = list(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) |>
+  kable_styling(full_width = FALSE) |>
+  scroll_box(width = "100%")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-46
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Verificando situações que exigem cautela {#limpeza-estruturacao-rev-84}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O cruzamento entre resultado processual e valor monetário identifica situações que merecem consulta à fonte, mas não autoriza alterações automáticas.
+- Existem decisões improcedentes com valor positivo, uma decisão procedente com valor zero e decisões cujo resultado não consta, embora haja valor preenchido.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-47
+#| echo: false
+casos_valor_revisao <- base_limpa |>
+  filter(
+    (
+      resultado_primeira_instancia == "Improcedente" &
+        valor_indenizacao_nominal > 0
+    ) |
+      (
+        resultado_primeira_instancia == "Procedente" &
+          valor_indenizacao_nominal == 0
+      ) |
+      (
+        resultado_primeira_instancia == "Não consta" &
+          !is.na(valor_indenizacao_nominal)
+      )
+  ) |>
+  select(
+    id_caso,
+    resultado_primeira_instancia,
+    valor_indenizacao_original,
+    valor_indenizacao_nominal
+  )
+
+casos_valor_revisao |>
+  kbl(
+    col.names = c(
+      "Caso",
+      "Resultado",
+      "Registro original",
+      "Valor nominal"
+    ),
+    align = "c",
+    caption = "Situações monetárias que exigem consulta à fonte",
+    format.args = list(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) |>
+  kable_styling(full_width = FALSE) |>
+  scroll_box(width = "100%")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-47
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Verificando situações que exigem cautela {#limpeza-estruturacao-rev-85}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Esses registros são mantidos como recebidos. A limpeza de dados deve documentar inconsistências aparentes, mas não substituir informações sem evidência adicional.
+
+- Por fim, conferimos se algum formato permaneceu sem classificação:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-48
+#| echo: false
+sum(base_limpa$forma_registro_valor == "Revisar")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-48
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-86}
+
+- Valores monetários de anos diferentes não são diretamente comparáveis, pois o poder de compra da moeda se altera ao longo do tempo.
+- Para expressar todas as indenizações numa referência comum, atualizaremos os valores nominais para julho de 2026 pelo Índice Nacional de Preços ao Consumidor Amplo (IPCA).
+- Como o banco não informa o mês em que o valor foi fixado, adotamos julho do ano do acórdão como referência aproximada.
+- Essa decisão mantém um critério uniforme: comparamos o número-índice de julho de cada ano com o número-índice de julho de 2026.
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-87}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Os números-índice são provenientes do [Sistema Nacional de Índices de Preços ao Consumidor do IBGE](https://www.ibge.gov.br/estatisticas/economicas/precos-e-custos/9256-ipca.html) e utilizam dezembro de 1993 como base igual a 100.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-49
+#| echo: false
+indices_ipca_julho <- tribble(
+  ~ano_referencia, ~indice_ipca_julho,
+  2010L, 3111.05,
+  2011L, 3324.86,
+  2012L, 3497.70,
+  2013L, 3717.03,
+  2014L, 3958.72,
+  2015L, 4337.11,
+  2016L, 4715.99,
+  2017L, 4843.87,
+  2018L, 5061.11,
+  2019L, 5224.18,
+  2020L, 5344.63,
+  2021L, 5825.37,
+  2022L, 6411.95,
+  2023L, 6667.94,
+  2024L, 6967.89,
+  2025L, 7331.98,
+  2026L, 7657.73
+)
+
+indices_ipca_julho |>
+  kbl(
+    col.names = c("Ano de referência", "Número-índice do IPCA"),
+    align = "c",
+    caption = "Números-índice do IPCA em julho",
+    digits = 2
+  ) |>
+  kable_styling(full_width = FALSE)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-49
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-88}
+
+- O fator de atualização corresponde à razão entre o índice do período de destino e o índice do período de origem:
+
+$$
+\text{Fator de atualização}
+=
+\frac{\text{IPCA de julho de 2026}}
+{\text{IPCA de julho do ano de referência}}
+$$
+
+- O valor atualizado é obtido multiplicando o valor nominal por esse fator:
+
+$$
+\text{Valor em julho de 2026}
+=
+\text{Valor nominal}
+\times
+\frac{\text{IPCA de julho de 2026}}
+{\text{IPCA de julho do ano de referência}}
+$$
+
+- Por exemplo, para atualizar R$ 10.000,00 de julho de 2015:
+
+$$
+10\,000
+\times
+\frac{7\,657{,}73}{4\,337{,}11}
+=
+17\,656{,}30
+$$
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-89}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Portanto, R$ 10.000,00 de julho de 2015 correspondem aproximadamente a R$ 17.656,30 em valores de julho de 2026.
+
+- Incorporamos os índices à base e calculamos o fator de atualização:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-50
+#| echo: false
+indice_ipca_jul2026 <- 7657.73
+
+base_limpa <- base_limpa |>
+  left_join(
+    indices_ipca_julho,
+    by = c("ano_decisao" = "ano_referencia")
+  ) |>
+  mutate(
+    fator_atualizacao_ipca =
+      indice_ipca_jul2026 / indice_ipca_julho,
+
+    valor_indenizacao_jul2026 = round(
+      valor_indenizacao_nominal *
+        fator_atualizacao_ipca,
+      2
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-50
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-90}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O registro `2O23` foi interpretado como 2023 por se tratar de um erro gráfico identificável.
+- Os registros `Não cita`, `Não informa` e `Não identificada` foram convertidos em `NA`.
+- Sem um ano de referência, não é possível calcular o fator de atualização; por isso, o valor corrigido desses casos também permanece ausente.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-51
+#| echo: false
+casos_sem_ano_ipca <- base_limpa |>
+  filter(
+    is.na(ano_decisao),
+    !is.na(valor_indenizacao_nominal)
+  ) |>
+  select(
+    id_caso,
+    ano_original = `Ano da decisão`,
+    valor_indenizacao_nominal,
+    valor_indenizacao_jul2026
+  )
+
+casos_sem_ano_ipca |>
+  kbl(
+    col.names = c(
+      "Caso",
+      "Ano original",
+      "Valor nominal",
+      "Valor atualizado"
+    ),
+    align = "c",
+    caption = "Valores sem ano disponível para atualização",
+    format.args = list(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) |>
+  kable_styling(full_width = FALSE)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-51
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-91}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Conferimos alguns valores nominais e atualizados, sem substituir nenhuma das variáveis:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-52
+#| echo: false
+base_limpa |>
+  filter(
+    !is.na(valor_indenizacao_nominal),
+    !is.na(valor_indenizacao_jul2026)
+  ) |>
+  select(
+    id_caso,
+    ano_decisao,
+    valor_indenizacao_nominal,
+    indice_ipca_julho,
+    fator_atualizacao_ipca,
+    valor_indenizacao_jul2026
+  ) |>
+  slice_head(n = 10) |>
+  kbl(
+    col.names = c(
+      "Caso",
+      "Ano",
+      "Valor nominal",
+      "Índice de julho",
+      "Fator de atualização",
+      "Valor em julho de 2026"
+    ),
+    align = "c",
+    caption = "Exemplos de atualização monetária",
+    digits = 2,
+    format.args = list(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) |>
+  kable_styling(full_width = FALSE) |>
+  scroll_box(width = "100%")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-52
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-92}
+
+O banco conserva tanto `valor_indenizacao_nominal`, em reais correntes do ano de referência, quanto `valor_indenizacao_jul2026`, em valores comparáveis de julho de 2026. Essa separação permite revisar a atualização e utilizar a medida adequada em cada análise.
+- O trecho abaixo ilustra a mesma estruturação em Python. Ele não é executado na renderização do capítulo.
+
+## Atualizando os valores pelo IPCA {#limpeza-estruturacao-rev-93}
+
+```python
+import numpy as np
+import pandas as pd
+
+coluna_valor = (
+    "Valor da indenização na primeira instância "
+    "(danos morais) | vítima 1"
+)
+
+base_limpa["valor_indenizacao_original"] = (
+    base_limpa[coluna_valor]
+)
+
+texto_valor = base_limpa["valor_indenizacao_original"]
+
+def converter_numero_br(valor):
+    if pd.isna(valor):
+        return np.nan
+
+    texto = str(valor).replace("R$", "").replace(" ", "")
+
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
+    elif pd.Series([texto]).str.match(
+        r"^[0-9]{1,3}(\.[0-9]{3})+$"
+    ).iloc[0]:
+        texto = texto.replace(".", "")
+
+    return pd.to_numeric(texto, errors="coerce")
+
+valor_extraido = texto_valor.apply(converter_numero_br)
+
+base_limpa["forma_registro_valor"] = np.select(
+    [
+        texto_valor.isna() | texto_valor.eq("Não consta"),
+        texto_valor.str.contains(
+            "salários mínimos",
+            na=False,
+            regex=False
+        ),
+        valor_extraido.notna()
+    ],
+    [
+        "Não informado",
+        "Convertido de salários mínimos",
+        "Valor informado em reais"
+    ],
+    default="Revisar"
+)
+
+salario_minimo = pd.DataFrame({
+    "ano_decisao": list(range(2010, 2026)),
+    "salario_minimo": [
+        510, 545, 622, 678, 724, 788, 880, 937,
+        954, 998, 1045, 1100, 1212, 1320, 1412, 1518
+    ]
+})
+
+base_limpa["valor_extraido"] = valor_extraido
+base_limpa["quantidade_salarios_minimos"] = pd.to_numeric(
+    texto_valor.str.extract(r"^([0-9]+(?:[.,][0-9]+)?)")[0]
+    .str.replace(",", ".", regex=False),
+    errors="coerce"
+)
+
+base_limpa = base_limpa.merge(
+    salario_minimo,
+    on="ano_decisao",
+    how="left"
+)
+
+base_limpa["valor_indenizacao_nominal"] = np.select(
+    [
+        base_limpa["forma_registro_valor"].eq(
+            "Valor informado em reais"
+        ),
+        base_limpa["forma_registro_valor"].eq(
+            "Convertido de salários mínimos"
+        )
+    ],
+    [
+        base_limpa["valor_extraido"],
+        base_limpa["quantidade_salarios_minimos"] *
+        base_limpa["salario_minimo"]
+    ],
+    default=np.nan
+)
+
+indices_ipca_julho = pd.DataFrame({
+    "ano_decisao": list(range(2010, 2027)),
+    "indice_ipca_julho": [
+        3111.05, 3324.86, 3497.70, 3717.03,
+        3958.72, 4337.11, 4715.99, 4843.87,
+        5061.11, 5224.18, 5344.63, 5825.37,
+        6411.95, 6667.94, 6967.89, 7331.98,
+        7657.73
+    ]
+})
+
+base_limpa = base_limpa.merge(
+    indices_ipca_julho,
+    on="ano_decisao",
+    how="left"
+)
+
+base_limpa["fator_atualizacao_ipca"] = (
+    7657.73 / base_limpa["indice_ipca_julho"]
+)
+
+base_limpa["valor_indenizacao_jul2026"] = (
+    base_limpa["valor_indenizacao_nominal"] *
+    base_limpa["fator_atualizacao_ipca"]
+).round(2)
+```
+
+## Validação e construção do banco final {#limpeza-estruturacao-rev-94}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O banco final deve resultar da sequência de tratamentos realizada neste capítulo. Não reconstruiremos as variáveis manualmente nem alteraremos o arquivo inicial.
+- Selecionaremos, a partir de `base_limpa`, somente os campos necessários às análises posteriores.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-53
+#| echo: false
+indicadores_prova_final <- c(
+  "prova_documental",
+  "prova_print",
+  "prova_depoimento_testemunhal",
+  "prova_audio_video",
+  "prova_imei_ip_url",
+  "prova_boletim_ocorrencia",
+  "prova_imagem",
+  "prova_ata_notarial",
+  "prova_outros",
+  "prova_nao_cita"
+)
+
+base_final <- base_limpa |>
+  select(
+    id_caso,
+    tribunal = `Tribunal:`,
+    ano_decisao,
+    perfil_vitima,
+    perfil_agressor,
+    plataforma_parte =
+      `A plataforma é parte na ação:`,
+    all_of(indicadores_prova_final),
+    suficiencia_probatoria =
+      `As provas foram consideradas suficientes pelo juiz/juíza?`,
+    contestacao_prova =
+      `Houve contestação sobre a forma de apresentação ou obtenção das provas?`,
+    resultado_primeira_instancia,
+    procedente_bin,
+    forma_registro_valor,
+    valor_indenizacao_nominal,
+    valor_indenizacao_jul2026
+  )
+```
+
+
+- Essa seleção produz 23 variáveis.
+- As colunas originais e auxiliares permanecem preservadas em `base_inicial` e `base_limpa`, permitindo revisar qualquer decisão de tratamento.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-53
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Dicionário das variáveis {#limpeza-estruturacao-rev-96}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Dicionário das variáveis:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-54
+#| echo: false
+dicionario_base_final <- tribble(
+  ~variavel, ~descricao,
+  "id_caso", "Identificador sequencial do acórdão no banco didático",
+  "tribunal", "Tribunal de Justiça responsável pelo acórdão",
+  "ano_decisao", "Ano do julgamento do acórdão",
+  "perfil_vitima", "Perfil de gênero da vítima ou das vítimas",
+  "perfil_agressor", "Perfil do agressor ou da organização responsável",
+  "plataforma_parte", "Indica se uma plataforma integra a ação",
+  "prova_documental", "Indicador de prova documental",
+  "prova_print", "Indicador de captura de tela ou print",
+  "prova_depoimento_testemunhal", "Indicador de depoimento ou prova testemunhal",
+  "prova_audio_video", "Indicador de áudio, vídeo ou gravação",
+  "prova_imei_ip_url", "Indicador de IMEI, endereço IP ou URL",
+  "prova_boletim_ocorrencia", "Indicador de boletim de ocorrência",
+  "prova_imagem", "Indicador de imagem",
+  "prova_ata_notarial", "Indicador de ata notarial",
+  "prova_outros", "Indicador de outros meios de prova",
+  "prova_nao_cita", "Indica que o acórdão não informa o tipo de prova",
+  "suficiencia_probatoria", "Avaliação da suficiência do conjunto probatório",
+  "contestacao_prova", "Indica contestação da apresentação ou obtenção da prova",
+  "resultado_primeira_instancia", "Resultado categórico da primeira instância",
+  "procedente_bin", "Indicador de decisão integralmente procedente",
+  "forma_registro_valor", "Forma de obtenção do valor nominal",
+  "valor_indenizacao_nominal", "Indenização em reais correntes do ano de referência",
+  "valor_indenizacao_jul2026", "Indenização atualizada pelo IPCA para julho de 2026"
+)
+
+dicionario_base_final
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-54
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Verificações de integridade {#limpeza-estruturacao-rev-97}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Antes de gravar o arquivo, fazemos uma verificação compacta das condições essenciais: preservação das linhas, unicidade dos identificadores, ausência de categorias pendentes e validade dos valores monetários.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-55
+#| echo: false
+variaveis_binarias <- c(
+  indicadores_prova_final,
+  "procedente_bin"
+)
+
+variaveis_categoricas <- c(
+  "tribunal",
+  "perfil_vitima",
+  "perfil_agressor",
+  "plataforma_parte",
+  "suficiencia_probatoria",
+  "contestacao_prova",
+  "resultado_primeira_instancia",
+  "forma_registro_valor"
+)
+
+categorias_pendentes <- sum(
+  vapply(
+    base_final[variaveis_categoricas],
+    function(x) sum(x == "Revisar", na.rm = TRUE),
+    integer(1)
+  )
+)
+
+valores_monetarios_negativos <- sum(
+  base_final$valor_indenizacao_nominal < 0,
+  na.rm = TRUE
+) + sum(
+  base_final$valor_indenizacao_jul2026 < 0,
+  na.rm = TRUE
+)
+
+validacao_final <- tibble(
+  verificacao = c(
+    "Número de linhas",
+    "Identificadores distintos",
+    "Identificadores duplicados",
+    "Categorias pendentes de revisão",
+    "Valores monetários negativos"
+  ),
+  resultado = c(
+    nrow(base_final),
+    n_distinct(base_final$id_caso),
+    sum(duplicated(base_final$id_caso)),
+    categorias_pendentes,
+    valores_monetarios_negativos
+  )
+)
+
+validacao_final |>
+  kbl(
+    col.names = c("Verificação", "Resultado"),
+    align = "c",
+    caption = "Verificações de integridade do banco final"
+  ) |>
+  kable_styling(full_width = FALSE)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-55
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Verificações de integridade {#limpeza-estruturacao-rev-98}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Os testes abaixo interrompem a execução se alguma condição indispensável deixar de ser atendida.
+
+```{r}
+#| label: limpeza-estruturacao-chunk-56
+#| echo: false
+stopifnot(
+  nrow(base_final) == 700,
+  n_distinct(base_final$id_caso) == 700,
+  ncol(base_final) == 23,
+  anyDuplicated(base_final$id_caso) == 0,
+  categorias_pendentes == 0,
+  valores_monetarios_negativos == 0,
+  all(
+    vapply(
+      base_final[variaveis_binarias],
+      function(x) all(is.na(x) | x %in% c(0, 1)),
+      logical(1)
+    )
+  )
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-56
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Gravando o banco tratado {#limpeza-estruturacao-rev-99}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Somente depois das verificações gravamos o banco que será utilizado no capítulo de análise descritiva:
+
+```{r}
+#| label: limpeza-estruturacao-chunk-57
+#| echo: false
+#| eval: false
+write_csv(
+  base_final,
+  "dados/violencia_digital_sintetica_tratada.csv",
+  na = ""
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: limpeza-estruturacao-chunk-57
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Gravando o banco tratado {#limpeza-estruturacao-rev-100}
+
+- O arquivo inicial continua preservado. O novo arquivo pode ser reproduzido integralmente pela execução sequencial deste capítulo.
+- O trecho abaixo ilustra a seleção, a validação e a gravação do banco final em Python. Ele não é executado na renderização do capítulo.
+
+## Gravando o banco tratado {#limpeza-estruturacao-rev-101}
+
+```python
+base_limpa = base_limpa.rename(columns={
+    "Tribunal:": "tribunal",
+    "A plataforma é parte na ação:": "plataforma_parte",
+    "As provas foram consideradas suficientes pelo juiz/juíza?":
+        "suficiencia_probatoria",
+    "Houve contestação sobre a forma de apresentação ou obtenção das provas?":
+        "contestacao_prova"
+})
+
+colunas_finais = [
+    "id_caso",
+    "tribunal",
+    "ano_decisao",
+    "perfil_vitima",
+    "perfil_agressor",
+    "plataforma_parte",
+    *indicadores_prova_final,
+    "suficiencia_probatoria",
+    "contestacao_prova",
+    "resultado_primeira_instancia",
+    "procedente_bin",
+    "forma_registro_valor",
+    "valor_indenizacao_nominal",
+    "valor_indenizacao_jul2026"
+]
+
+base_final = base_limpa[colunas_finais].copy()
+
+assert len(base_final) == 700
+assert base_final["id_caso"].nunique() == 700
+assert len(base_final.columns) == 23
+assert not base_final["id_caso"].duplicated().any()
+
+base_final.to_csv(
+    "dados/violencia_digital_sintetica_tratada.csv",
+    index=False,
+    encoding="utf-8"
+)
+```
+
+## Síntese {#limpeza-estruturacao-rev-102}
+
+- A construção de um banco analisável exige decisões substantivas e técnicas.
+- Neste capítulo, preservamos os registros recebidos, documentamos cada transformação, estruturamos respostas múltiplas, distinguimos ausências de zeros, convertemos valores expressos em salários mínimos e atualizamos indenizações para uma referência monetária comum.
+- O banco final não é um arquivo independente de sua história de construção.
+- Ele é o resultado reproduzível das regras apresentadas ao longo do capítulo e será o ponto de partida para a análise descritiva.

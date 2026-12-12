@@ -178,3 +178,7 @@ O ciclo da pesquisa nem sempre segue um caminho linear ou fácil; frequentemente
 -   Publicação dos resultados.
 
 ![Percurso da pesquisa. Fonte: Fabiana Severi.](../imagens/fundamentos/percurso-pesquisa.png){.lightbox fig-align="center" width="100%"}
+
+## Slides do capítulo
+
+[Ver os slides — Jurimetria como instrumento de pesquisa](../slides/fundamentos/jurimetria-instrumento-pesquisa/index.html){.btn .btn-primary target="_blank"}

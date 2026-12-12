@@ -415,3 +415,7 @@ A análise de conteúdo transforma decisões em variáveis por meio de um instru
 - Paun, S.; Artstein, R.; Poesio, M. *Statistical methods for annotation analysis*. Cham: Springer, 2022. <https://doi.org/10.1007/978-3-031-03763-4>
 - Plank, B. The "problem" of human label variation: on ground truth in data, modeling and evaluation. In: *Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing*, p. 10671-10682, 2022.
 - Ziems, C. et al. Can large language models transform computational social science? *Computational Linguistics*, v. 50, n. 1, p. 237-291, 2024. <https://doi.org/10.1162/coli_a_00502>
+
+## Slides do capítulo
+
+[Ver os slides](../slides/construcao-dados/analise-conteudo/index.html){.btn .btn-primary target="_blank"}

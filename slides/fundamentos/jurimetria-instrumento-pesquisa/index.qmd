@@ -1,0 +1,318 @@
+---
+title: "Jurimetria como instrumento de pesquisa"
+subtitle: "Da observação à análise dos fenômenos jurídicos"
+date: "2026-10-22"
+---
+
+# Jurimetria como instrumento de pesquisa {.secao background-color="#4B6382"}
+
+## O que é jurimetria?
+
+::::: {.columns}
+::: {.column width="66%"}
+A jurimetria aplica **ferramentas quantitativas e estatísticas** ao estudo dos fenômenos jurídicos.
+
+**Para quê?**
+
+- Identificar regularidades nas decisões.
+- Prever resultados.
+- Compreender os mecanismos por trás das práticas jurídicas.
+:::
+
+::: {.column width="34%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:14px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura de jurimetria" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); box.querySelector('img').src=this.querySelector('img').src; box.showModal()"><img src="../../../imagens/fundamentos/jurimetria.png" alt="Jurimetria" style="width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Clique na figura para ampliar</p>
+</div>
+<dialog id="fig-jurimetria-ampliada" style="max-width:90vw;max-height:90vh;border:0;padding:12px;text-align:center" onclick="if(event.target===this)this.close()">
+<form method="dialog"><button>Fechar</button></form>
+<img alt="Figura ampliada de jurimetria" style="display:block;max-width:80vw;max-height:72vh;margin:auto">
+</dialog>
+:::
+:::::
+
+## O que é jurimetria? {#o-que-e-jurimetria-continuacao}
+
+::::: {.columns}
+::: {.column width="66%"}
+**Desafios dos dados**
+
+- Registros administrativos produzidos na rotina da Justiça, geralmente sem desenho amostral.
+- Textos longos, complexos e pouco padronizados.
+
+**Três etapas de trabalho**
+
+1. **Coletar e estruturar** informações de fontes dispersas.
+2. **Tratar** os dados: limpar, padronizar e categorizar.
+3. **Analisar** padrões e formular ou testar hipóteses.
+:::
+
+::: {.column width="34%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:14px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura de jurimetria" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); box.querySelector('img').src=this.querySelector('img').src; box.showModal()"><img src="../../../imagens/fundamentos/jurimetria.png" alt="Jurimetria" style="width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Clique na figura para ampliar</p>
+</div>
+:::
+:::::
+
+## Por que estudar jurimetria?
+
+O uso de informações e pesquisas empíricas no Direito permite desenvolver práticas mais racionais, eficientes e transparentes.
+
+- **Aperfeiçoamento da gestão judiciária**, mediante o uso de dados para identificar gargalos, otimizar fluxos processuais e orientar decisões administrativas;
+- **Racionalização das decisões judiciais**, favorecendo maior consistência e previsibilidade nos julgamentos;
+- **Compreensão do funcionamento de leis e políticas públicas**, avaliando seus efeitos práticos sobre o sistema de justiça e a sociedade;
+- **Avaliação criteriosa da implementação de normas e políticas**, com base em indicadores objetivos e evidências empíricas.
+
+## Por que estudar jurimetria? {#por-que-estudar-jurimetria-continuacao}
+
+::::: {.columns}
+::: {.column width="58%"}
+**Desenvolvimento do senso crítico** diante de argumentos causais frequentemente utilizados no cotidiano jurídico.
+
+A análise empírica possibilita questionar afirmações do tipo:
+
+- “A jurisprudência dominante informa que...”
+- “O comportamento da vítima foi determinante para o desfecho do caso”
+- “Não há discriminação contra mulheres na carreira da magistratura paulista”
+- “Juízes seguem o entendimento do Ministério Público”
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:14px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar o fluxograma do método científico" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/metodo-cientifico-fluxo.svg" alt="O caminho para o conhecimento científico" style="width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">O caminho para o conhecimento científico, adaptado de Kellstedt e Whitten. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## O que Jurimetria pode Responder?
+
+::::: {.columns}
+::: {.column width="58%"}
+- Oferecer evidências que **apoiem a tomada de decisão** e **o aperfeiçoamento institucional** no Judiciário, no Legislativo e no Executivo.
+- Quantificar e **compreender padrões e comportamentos** do sistema de justiça.
+- Oferecer uma base empírica para aprimorar o Direito e orientar políticas públicas e reformas.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/perguntas-jurimetria.svg" alt="Exemplos de perguntas que a jurimetria pode responder." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Exemplos de perguntas que a jurimetria pode responder. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## O que IA Pode Fazer?
+
+::::: {.columns}
+::: {.column width="58%"}
+- Automatizar a extração de informações de peças processuais.
+- Analisar rapidamente grandes volumes de texto.
+- Auxiliar na elaboração de documentos jurídicos.
+- **Apoiar a atividade do Direito**, preservando o papel do profissional jurídico.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/ia-aplicacoes-direito.svg" alt="Aplicações da inteligência artificial no Direito." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Aplicações da inteligência artificial no Direito. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+# Fase 1: Boas Observações: Coleta e Transformação {.secao background-color="#4B6382"}
+
+## Coleta e Transformação de Dados
+
+::::: {.columns}
+::: {.column width="58%"}
+- As análises posteriores dependem da **qualidade e da estruturação** dos dados.
+- A coleta geralmente é feita por meio de **consultas aos sites dos tribunais**.
+- Os acervos podem não oferecer a totalidade das sentenças e acórdãos nem constituir uma amostra representativa.
+- Discuta como essas **incompletudes** podem impactar os resultados.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/coleta.png" alt="Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Extração com IA
+
+::::: {.columns}
+::: {.column width="58%"}
+- A precisão depende de como os **textos processuais estão escritos** e dos léxicos utilizados.
+- A IA pode deixar de identificar termos relevantes ou interpretá-los fora de contexto.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/ia2.png" alt="Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Extração com IA {#extracao-validacao}
+
+::::: {.columns}
+::: {.column width="58%"}
+- Conduza a extração com cuidado, incluindo **testes em subamostras**.
+- Confira se os prompts retornam as informações desejadas.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/ia3.png" alt="Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Bom conhecimento de programação
+
+- **R e Python** para coletar, tratar e analisar dados jurídicos.
+- **SQL** para armazenar e consultar os dados.
+- **Processamento de linguagem natural (NLP) e expressões regulares** para extrair e organizar informações textuais.
+
+# Fase 2: Explicações {.secao background-color="#4B6382"}
+
+## Teoria do Direito
+
+- O conhecimento substantivo do **Direito** ajuda a elaborar perguntas apropriadas, levantar hipóteses e delimitar o escopo.
+- **Ramos do Direito:** civil, penal, tributário, previdenciário, do trabalho, administrativo e constitucional.
+- Ter na equipe pessoas que conheçam o assunto é fundamental para o projeto.
+
+## Bom conhecimento do Direito
+
+- Os **atos processuais** são o registro formal das ações dentro de um processo.
+- Cada esfera do Poder possui seus próprios atos processuais.
+- **Exemplos:** sentença, acórdão, decisão liminar, decisão monocrática, petição inicial, contestação, parecer e documentos probatórios.
+
+## Bom conhecimento do Direito {#atos-recuperacao-judicial}
+
+::::: {.columns}
+::: {.column width="48%"}
+- Compreender os atos processuais permite determinar **quando e como coletar** as informações.
+- Use o fluxo do processo para localizar o ato relevante e extrair cada informação no momento adequado.
+:::
+
+::: {.column width="52%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/fluxo-recuperacao-judicial-v2.png" alt="Fluxo da recuperação judicial. Fonte: Ricardo Feliz." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fluxo da recuperação judicial. Fonte: Ricardo Feliz. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Bom Desenho de Projeto
+
+- **Compreender o fenômeno:** identificar claramente o problema existente e entender bem o contexto em que ele ocorre.
+- **Definir o objetivo da pesquisa:** estabelecer o que se pretende responder sobre o fenômeno.
+- **Planejar como responder:** determinar quais informações precisam ser coletadas e como serão analisadas para testar a hipótese.
+
+## Exemplo {.exemplo background-color="#A1C2BB"}
+
+- Qual o tempo estimado para a apreciação de uma liminar em pedido de despejo?
+- A quantidade e o tipo de droga influenciam o desfecho processual no sentido de condenar por tráfico ou por porte?
+- Decisões monocráticas são mais relevantes que decisões colegiadas no STF?
+
+## Importante!!!
+
+A **avaliação de viabilidade** orienta o desenho da pesquisa:
+
+- Os dados existem?
+- Se existem, são acessíveis?
+- Se são acessíveis, qual a qualidade desses dados?
+
+# Fase 3: Análise das Explicações {.secao background-color="#4B6382"}
+
+## Usando Modelos e Estatística {#analise-descritiva}
+
+::::: {.columns}
+::: {.column width="58%"}
+**Análises descritivas** organizam os dados para mostrar padrões e distribuições.
+
+- **Ponto de partida:** 9.499 julgados de Direito Ambiental no TJSP.
+- **Recorte:** ações civis públicas.
+- **Classificação por processamento de linguagem natural:** procedente, improcedente, acordo, extinção e outros desfechos.
+- **Agrupamento:** MP, Defensoria, Executivo e Terceiro Setor, por faixa de valor da causa.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/descritiva.png" alt="Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Usando Modelos e Estatística {#analise-preditiva}
+
+::::: {.columns}
+::: {.column width="58%"}
+**Análises preditivas** usam dados e modelos para antecipar resultados futuros.
+
+- **Caso:** ação civil pública em Direito Ambiental no TJSP, na comarca de Assis.
+- **Requerente:** Ministério Público.
+- **Resultado a estimar:** probabilidade de a ação ser julgada procedente.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/preditiva.png" alt="Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Usando Modelos e Estatística {#analise-explicativa}
+
+::::: {.columns}
+::: {.column width="58%"}
+**Análises explicativas** investigam relações entre variáveis para entender por que os fenômenos ocorrem.
+
+- **Fenômeno:** diferencial de salário entre magistrados homens e mulheres.
+- **Objetivo:** identificar os determinantes que ajudam a explicar a diferença observada.
+:::
+
+::: {.column width="42%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/remuneracao.png" alt="Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::
+
+## Ciclo da Pesquisa
+
+O ciclo da pesquisa nem sempre segue um caminho linear. O percurso inclui:
+
+- Desenho do projeto;
+- Operacionalização em variáveis mensuráveis;
+- Análise de viabilidade;
+- Coleta;
+- Limpeza e organização dos dados;
+- Transformação dos dados;
+
+## Ciclo da Pesquisa {#ciclo-percurso}
+
+::::: {.columns}
+::: {.column width="48%"}
+- Análise exploratória;
+- Análise inferencial e preditiva;
+- Métricas de desempenho;
+- Publicação dos resultados.
+:::
+
+::: {.column width="52%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;padding:12px;text-align:center">
+<button type="button" style="background:none;border:0;cursor:zoom-in" aria-label="Ampliar figura" onclick="const box=document.getElementById('fig-jurimetria-ampliada'); document.body.appendChild(box); const picture=box.querySelector('img'); picture.src=this.querySelector('img').src; picture.alt=this.querySelector('img').alt; box.showModal()"><img src="../../../imagens/fundamentos/percurso-pesquisa.png" alt="Percurso da pesquisa. Fonte: Fabiana Severi." style="width:100%;max-height:350px;object-fit:contain"></button>
+<p style="font-size:0.6em;margin:0">Percurso da pesquisa. Fonte: Fabiana Severi. Clique para ampliar.</p>
+</div>
+:::
+:::::

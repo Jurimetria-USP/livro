@@ -137,6 +137,54 @@ $code-color: $azul-profundo;
   border-radius: 0.2rem;
 }
 
+.reveal .slides .codigo-projecao {
+  box-sizing: border-box;
+  padding: .35em .55em;
+  border: 1px solid #cdd5db;
+  border-left: 4px solid #4b6382;
+  border-radius: 12px;
+  background: #eef3f7;
+  text-align: left;
+}
+
+.reveal .slides .codigo-projecao > p:first-child {
+  margin: .1em 0;
+  font-size: calc(1em - .5pt);
+}
+
+.reveal .slides .codigo-projecao pre {
+  width: 100%;
+  max-height: 470px;
+  overflow: auto;
+  background: #fff;
+  font-size: calc(.49em - .5pt);
+}
+
+.reveal .slides .codigo-projecao pre code {
+  max-height: none;
+  background: transparent;
+}
+
+.reveal .slides .resultado-projecao {
+  max-height: 510px;
+  overflow: auto;
+  font-size: .76em;
+}
+
+.reveal .slides .resultado-projecao img {
+  max-height: 400px;
+  object-fit: contain;
+}
+
+.reveal .slides .resultado-projecao table {
+  font-size: .68em;
+}
+
+.reveal .slides .resultado-projecao .cell-output-stdout pre,
+.reveal .slides .resultado-projecao .cell-output-stdout code {
+  background: #fff;
+}
+
 .reveal .slide-logo {
   max-height: 2.2rem !important;
   right: 1rem !important;

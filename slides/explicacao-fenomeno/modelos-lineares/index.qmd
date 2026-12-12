@@ -1,0 +1,2390 @@
+---
+title: "Modelos Lineares"
+subtitle: "Aplicação à pesquisa em Direito"
+date: "03/12/2024"
+include-in-header:
+  - file: ../../assets/ajustes-projecao.html
+  - text: |
+      <style>
+      .reveal .slides .resultado-projecao { font-size: inherit; }
+      .reveal .slides table { font-size: calc(1em - 1pt); }
+      .reveal .slides .resultado-projecao table { font-size: calc(.68em - 1pt); }
+      .reveal .slides svg.mermaid-js { display: block; max-width: 100% !important; max-height: 295px; margin-inline: auto; }
+      .reveal .slides svg.mermaid-js .nodeLabel,
+      .reveal .slides svg.mermaid-js .nodeLabel tspan { text-anchor: middle !important; }
+      </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
+engine: knitr
+lang: pt-BR
+execute:
+  enabled: true
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+if (.Platform$OS.type == "windows") Sys.setlocale("LC_CTYPE", ".UTF-8")
+knitr::opts_knit$set(root.dir = normalizePath("../../.."))
+knitr::opts_chunk$set(python.reticulate = FALSE)
+```
+
+## Introdução {#modelos-lineares-rev-1}
+
+- **Dados de corte transversal** — Processos distintos observados num mesmo período.
+- **Pergunta** — Quais características se associam às diferenças no valor da indenização?
+- **Percurso do capítulo:**
+  1. Regressão simples — uma variável explicativa.
+  2. Mínimos quadrados, interpretação dos coeficientes e formas funcionais.
+  3. Regressão múltipla — várias características consideradas em conjunto.
+- **Referência** — Wooldridge, *Introdução à Econometria*, 4ª edição (2013). Os modelos também se aplicam ao Direito, à Ciência Política, à Sociologia e à Psicologia.
+
+## Introdução {#modelos-lineares-rev-4}
+
+- A aplicação acompanhará o banco sintético de violência de gênero digital construído e tratado nos capítulos anteriores.
+- Os casos são inteiramente simulados e não reproduzem decisões ou valores de processos reais. A pergunta que orienta o percurso será: **como o valor atualizado da indenização se associa às características observadas dos casos?** A partir dessa pergunta, mostraremos como especificar, estimar, interpretar e avaliar modelos lineares, começando por uma relação entre duas variáveis e avançando até modelos com diferentes variáveis explicativas.
+
+## Associação não é causalidade {#modelos-lineares-rev-5}
+
+- Os modelos deste capítulo descrevem associações condicionais no banco analisado.
+- Expressões como “efeito”, quando utilizadas na apresentação algébrica do modelo, não autorizam uma interpretação causal.
+- Uma afirmação causal exige hipóteses adicionais e uma estratégia de identificação compatível com a pergunta de pesquisa.
+
+## Preparando o banco da aplicação {#modelos-lineares-rev-6}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Para manter a mesma amostra ao longo do capítulo, todas as aplicações utilizarão os 223 casos que possuem valor atualizado de indenização maior que zero, perfis de vítima e agressor classificados como homem ou mulher e informação sobre os tipos de prova. O valor zero não será incluído porque, como discutido anteriormente, ele pode representar tanto ausência de indenização quanto ausência de informação identificada.
+- Quando o caso não cita o tipo de prova, `numero_provas` recebe `NA`, pois não sabemos quantos meios probatórios existiam.
+- Os modelos, portanto, descrevem o valor da indenização **condicionalmente à existência de um valor positivo registrado, aos perfis selecionados e à disponibilidade da informação probatória**.
+
+```{r}
+#| label: modelos-lineares-chunk-1
+#| echo: false
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+cor_azul <- "#123B63"
+cor_verde <- "#2A9D8F"
+cor_marrom <- "#A68868"
+cor_cinza <- "#697582"
+
+base_tratada <- read.csv(
+  "dados/violencia_digital_sintetica_tratada.csv",
+  check.names = FALSE,
+  encoding = "UTF-8"
+)
+
+colunas_prova <- setdiff(
+  grep("^prova_", names(base_tratada), value = TRUE),
+  "prova_nao_cita"
+)
+
+dados_modelos <- base_tratada |>
+  filter(
+    !is.na(valor_indenizacao_jul2026),
+    valor_indenizacao_jul2026 > 0,
+    !is.na(plataforma_parte),
+    perfil_agressor %in% c("Homem", "Mulher"),
+    perfil_vitima %in% c("Homem", "Mulher")
+  ) |>
+  mutate(
+    numero_provas = if_else(
+      prova_nao_cita == 1,
+      NA_real_,
+      rowSums(across(all_of(colunas_prova)), na.rm = TRUE)
+    ),
+    agressor_homem = if_else(perfil_agressor == "Homem", 1, 0),
+    vitima_homem = if_else(perfil_vitima == "Homem", 1, 0),
+    plataforma_sim = if_else(plataforma_parte == "Sim", 1, 0),
+    tribunal_grupo = case_when(
+      tribunal == "Tribunal A" ~ "Tribunal A",
+      tribunal == "Tribunal B" ~ "Tribunal B",
+      TRUE ~ "Outros_Tribunais"
+    ),
+    tribunal_grupo = factor(
+      tribunal_grupo,
+      levels = c("Outros_Tribunais", "Tribunal A", "Tribunal B")
+    ),
+    combinacao_genero = factor(
+      paste(perfil_vitima, perfil_agressor, sep = " / "),
+      levels = c(
+        "Mulher / Mulher",
+        "Mulher / Homem",
+        "Homem / Mulher",
+        "Homem / Homem"
+      )
+    ),
+    perfil_agressor = factor(perfil_agressor, levels = c("Mulher", "Homem")),
+    perfil_vitima = factor(perfil_vitima, levels = c("Mulher", "Homem"))
+  ) |>
+  filter(!is.na(numero_provas))
+
+nrow(dados_modelos)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-1
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Preparando o banco da aplicação {#modelos-lineares-rev-7}
+
+- O objeto `dados_modelos` será utilizado em todas as regressões.
+- Essa decisão evita que diferenças entre resultados decorram apenas de mudanças na composição da amostra.
+
+## Introdução {#modelos-lineares-rev-8}
+
+- Começamos com o modelo mais geral da população:
+- $$y = \beta_0 + \beta_1x + u $$
+- Nesta equação, $y$ é a variavel dependente ou também denominada de variável explicada; $x$ é a variável explicativa e $u$ é o termo de erro.
+- Essa equação é uma equação de **regressão linear simples**.
+- **Vejamos um exemplo**
+- Gostaríamos de explicar a taxa de crimes nos bairros de uma cidade e consideramos que os níveis de desemprego nas localidades são importantes.
+- Nosso modelo de regressão poderia ser especificado da seguinte maneira:
+- $$Crime_i = \beta_0 + \beta_1Desemprego_i + u$$
+
+## Introdução {#modelos-lineares-rev-9}
+
+- O subscrito $i$ se refere a um bairro hipotético da cidade.
+- Note que nesse caso, $i$ é o subscrito que relaciona nossas unidades de observação (bairros).
+- Nossas unidades de observação podem variar a depender do contexto em estudo: países, cidades, bairros, estados, pessoas, processos, varas, tribunais....
+- Note que, novamente o termo de erro, $u$, está presente na equação. O termo de erro, não observado, capta tudo aquilo que afeta $Crime$, mas que não estamos controlando, ou seja, que não é explicado pelo $Desemprego$.
+- Voltemos a equação básica:
+- $$y = \beta_0 + \beta_1x + u $$
+
+## Introdução {#modelos-lineares-rev-10}
+
+- Na análise de RLS estamos interessados nos parâmetros $\beta_0$ e sobretudo $\beta_1$. A razão primordial para isso é que, tudo o mais constante, a relação acima aponta que
+- $$\Delta y = \beta_1 \Delta x $$ , se $$\Delta u = 0$$
+- Isto é, se tudo o mais que afeta $y$ permanecer inalterado, uma variação em $x$, $\Delta x$, estará associada a $\beta_1 \Delta x$ em $y$.
+- No exemplo da criminalidade, teremos que:
+- $$\Delta crime = \beta_1 \Delta desemprego $$
+
+## Introdução {#modelos-lineares-rev-11}
+
+- Assim, o aumento de 1 ponto no desemprego estará associado a $\beta_1$ unidades de crimes, em média.
+- Por isso, quando estimamos os parâmetros $\beta$, podemos descrever as relações entre $x$ e $y$ em nossas aplicações.
+- Cabe destacar algo bastante importante.As relações acima não encerram a questão da causalidade.
+- Como podemos inferir um impacto causal do desemprego na criminalidade se estamos ignorando todos os demais fatores que ficaram de fora do modelo - fatores que são captados em $u$ não observados.
+
+## Alguns exemplos de regressão aplicados ao contexto jurídico {#modelos-lineares-rev-12}
+
+- Considere os seguintes exemplos de RLS aplicadas ao contexto do Direito
+- [**Previsão de Sentenças com Base na Gravidade do Crime:**]{.underline}
+  * **Variável dependente $(Y)$**: Tamanho da pena, 
+  * **Variável independente$(X)$**:  Gravidade do Crime, 
+  * **Objetivo**: Identificar se a gravidade do crime tem influência sobre tamanho da pena.
+  Nesse exemplo $\beta_0$ é o intercepto da regressão e $\beta_1$ o coeficiente de regressão que representa como a gravidade do crime influência o tamanho da pena, $u$ é o termo de erro.
+- $$Dpena = \beta_0 + \beta_1{\text{Gravidade}} + u$$
+
+## Alguns exemplos de regressão aplicados ao contexto jurídico {#modelos-lineares-rev-13}
+
+- [**Análise de Fatores que Influenciam o Tempo de Julgamento:**]{.underline} 
+  * **Variável Dependente ($Y$)**: Tempo de Duração do Processo 
+  * **Variável Independente ($x$)**, Tipo de Processo (por exemplo, criminal, civil, administrativo).
+  * **Objetivo**: Identificar se o tipo de processo tem impacto no tempo que um caso leva para ser concluído.
+- $$Tempo = \beta_0 + \beta_1  Processo  + u$$
+- [**Previsão de Probabilidade de Recurso com Base em Decisões Anteriores:**]{.underline} 
+  * **Variável Dependente ($Y$)**: Probabilidade de Entrada com Recurso
+
+## Alguns exemplos de regressão aplicados ao contexto jurídico {#modelos-lineares-rev-14}
+
+* **Variável Independente ($X$)**: Resultado da Decisão Anterior (por exemplo, deferimento ou negação do recurso). 
+  * **Objetivo**: Determinar a probabilidade de um recurso ser apresentado com base no resultado de decisões passadas.
+- $$Recurso = \beta_0 + \beta_1 Resultado_{-1} + u $$
+- [**Análise de Relação entre Número de Testemunhas e Veredito:**]{.underline} 
+  * **Variável Dependente ($Y$)**: Veredito (por exemplo, culpado ou inocente)
+  * **Variável Independente ($X$)**: Número de Testemunhas. 
+  * **Objetivo**: Investigar se o número de testemunhas influencia a decisão.
+- $$ Veredito = \beta_0 + \beta_1 Testemunhas + u $$
+
+## Hipóteses sobre o comportamento do termo de erro {#modelos-lineares-rev-15}
+
+- Se especificamos o modelo com $\beta_0$, podemos assumir que $u$, tem média igual a zero.
+- Em notação de esperança matemática essa hipótese equivale a:
+- $$E(u) = 0$$
+- Podemos definir uma segunda hipótese sobre $u$.
+- Uma hipótese forte é a de que $u$ e $x$ são independentes.
+- Essa hipótese é crucial no modelo de RLS:
+- $$E(u|x) = 0$$
+- Em conjunto, as hipóteses de $E(u) = 0$ e $E(u|x) = 0$ são denominadas hipótese de média condicional zero.
+- Dessa forma, no nosso modelo inicial:
+- $$y = \beta_0 + \beta_1x + u$$
+- Aplicando o operador $E( \cdot |x )$, obtemos
+- $$ E( y |x ) = \beta_0 + \beta_1x $$
+
+## Hipóteses sobre o comportamento do termo de erro {#modelos-lineares-rev-16}
+
+:::: {.columns}
+::: {.column width="55%"}
+
+::::: {.columns}
+::: {.column width="48%"}
+- Assim, na equação acima, temos um aumento de uma unidade em $x$, implica em um aumento no valor esperado (ou em média) de $y$ na magnitude de $\beta_1$.
+- A equação acima, é caracterizada como **função de regressão populacional**.
+- Essa função nos fornece a relação entre os diferentes níveis de $x$ é o nível médio de $y$, isto é $E( y |x )$.
+:::
+
+::: {.column width="52%"}
+
+:::
+:::::
+
+:::
+::: {.column .projecao-figura width="45%"}
+
+![Função de regressão populacional e distribuições condicionais. Elaboração própria, adaptada de Anderson, Sweeney e Williams (2019).](../../../figuras/funcao-regressao-populacional.png){width="55%" fig-align="center"}
+
+:::
+::::
+
+## Hipóteses sobre o comportamento do termo de erro {#modelos-lineares-rev-17}
+
+- Agora, podemos voltar a nossa equação base e verificarmos o progresso feito no entendimento do modelo:
+- $$y = \beta_0 + \beta_1x + u $$
+- $$y = E( y |x ) + u $$
+- Na equação acima, $E( y |x )$ é chamada de parte sistemática de $y$.
+- Isto é, a parte sistematicamente explicada por $x$.
+- Já o termo de erro não observado, $u$ é a parte não sistemática de $y$, não explicada por $x$.
+
+## Estimação dos parâmetros da RLS {#modelos-lineares-rev-18}
+
+- Não conhecemos $\beta_0$ e $\beta_1$ e queremos estimadores desses parâmetros: $\hat{\beta}_0$ e $\hat{\beta}_1$.
+- Suponha que tenhamos uma amostra aleatória da população: $\{(x_i, y_i): i = 1, ..., n\}$.
+- Poderia ser uma amostra de crimes e taxa de desemprego por bairros.
+- Em nosso modelo base:
+- $$y_i = \beta_0 + \beta_1x_i + u_i $$
+- onde $u_i$ é o erro aleatório da $i$-ésima observação.
+- [**Como estimamos** $\beta_0$ e $\beta_1$?]{.underline}
+- Após algum esforço algébrico, tem-se:
+- $$\hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}$$
+- e
+- $$\hat{\beta}_1 = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}$$
+
+## Estimação dos parâmetros da RLS {#modelos-lineares-rev-19}
+
+:::: {.columns}
+::: {.column width="55%"}
+
+::::: {.columns}
+::: {.column width="48%"}
+- Onde, $\bar{x}$ e $\bar{y}$ são as médias amostrais de $X_i$ e $Y_i$, respectivamente.
+- Os estimadores $\hat{\beta}_0$ e $\hat{\beta}_1$ são chamados de estimadores de Mínimos Quadrados Ordinários (MQO).
+- A ideia é que os parâmetros que estimamos, $\hat{\beta}_0$ e $\hat{\beta}_1$, são os parâmetros que minimizam a soma dos quadrados das diferenças entre nossos $y_i$ observados e seus **valores preditos** definidos como
+- $$y_i- \hat{y}_i = y_i - (\hat{\beta}_0 + \hat{\beta}_1x_i)=\hat{u}_i$$ 
+- Queremos minimizar o quadrado dessa diferença. Vejamos graficamente:
+:::
+
+::: {.column width="52%"}
+
+:::
+:::::
+
+:::
+::: {.column .projecao-figura width="45%"}
+
+![Valores observados, valores ajustados e resíduos de MQO. Elaboração própria.](../../../figuras/valores-ajustados-residuos-mqo.png){width="55%" fig-align="center"}
+
+:::
+::::
+
+## Estimação dos parâmetros da RLS {#modelos-lineares-rev-20}
+
+- Antes de passarmos para o próximo tópico de RLS, cabe mencionar uma nota sobre terminologia: quando estimamos equações de RLS do tipo $y = \beta_0 + \beta_1 x + u$, dizemos que rodamos a regressão de $y$ sobre $x$.
+
+## Teste de hipótese sobre um único parâmetro {#modelos-lineares-rev-21}
+
+:::: {.columns}
+::: {.column width="55%"}
+
+::::: {.columns}
+::: {.column width="48%"}
+- Agora precisamos testar se nossa estimativa é estatisticamente igual a zero ou se ela é diferente de zero. 
+- *Há evidências que a nossa variável $X$ afeta a nossa variável $Y$ na população?*
+- Na maior parte do tempo testamos hipóteses do tipo 
+- $$H_0: {\beta_j}=0$$
+- Na hipótese principal testamos a situação que $X$ não afeta $Y$ na população sob análise. Na hipótese alternativa: 
+- $$H_1: \beta_j \neq 0$$
+- Testamos a hipótese que $X$ afeta $Y$ nessa população. Graficamente temos a figura abaixo onde a média populacional é igual a 0: 
+:::
+
+::: {.column width="52%"}
+
+:::
+:::::
+
+:::
+::: {.column .projecao-figura width="45%"}
+
+![Teste bilateral de hipótese sobre um coeficiente da regressão. A distribuição representa os valores possíveis de $\widehat{\beta}_j$ sob $H_0:\beta_j=0$; as duas caudas correspondem às regiões de rejeição. Elaboração própria.](../../../figuras/teste-bilateral-coeficiente-regressao.png){width="55%" fig-align="center"}
+
+:::
+::::
+
+## Teste de hipótese sobre um único parâmetro {#modelos-lineares-rev-22}
+
+- **Estatística de Teste**: 
+- Este é um valor calculado a partir dos dados da amostra que é usado para avaliar a probabilidade de observar tal valor se a hipótese nula fosse verdadeira ($H_0: {\beta_j}=0$).
+- Ele que vai dizer se estamos na área amarela ou azul da figura acima.
+
+## Valor-p {#modelos-lineares-rev-23}
+
+- **O valor-p** é a probabilidade de observar uma estatística de teste tão extrema quanto, ou mais extrema do que, aquela calculada a partir dos dados da amostra, sob a suposição de que a hipótese nula seja verdadeira.
+- Em outras palavras, mede quão provável é obter os resultados observados se a hipótese nula for correta.
+
+## Valor-p {#modelos-lineares-rev-24}
+
+- **Interpretação**: Um valor-p pequeno (tipicamente menor que um nível de significância predefinido, comumente 0,05) sugere que os dados observados são improváveis de ter ocorrido se a hipótese nula fosse verdadeira.
+- Portanto, fornece evidências contra a hipótese nula.
+- Por outro lado, um valor-p grande indica que as evidências são insuficientes para rejeitá-la.
+
+## Aplicação: estimando uma regressão linear simples {#modelos-lineares-rev-25}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Começaremos pela diferença observada entre o valor médio da indenização nos casos com agressor homem e agressora mulher. A variável dependente será o valor atualizado da indenização, expresso em reais. A variável explicativa `agressor_homem` assume 1 para homem e 0 para mulher:
+
+- $$IndenizaçãoMil_i = \beta_0 + \beta_1 AgressorHomem_i + u_i$$
+
+- Nesse modelo, $\beta_0$ representa a indenização média quando a agressora é mulher. O coeficiente $\beta_1$ representa a diferença média entre os casos com agressor homem e agressora mulher.
+
+```{r}
+#| label: modelos-lineares-chunk-2
+#| echo: false
+
+modelo_nivel <- lm(
+  valor_indenizacao_jul2026 ~ agressor_homem,
+  data = dados_modelos
+)
+
+summary(modelo_nivel)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-2
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Entendendo os resultados {#modelos-lineares-rev-26}
+
+**1. Resíduos** (*residuals*): representam as diferenças entre os valores observados e os valores ajustados pelo modelo.
+**2. Coeficientes**: a seção *Coefficients* apresenta o nome de cada termo e quatro colunas numéricas.
+- *Coluna 1*: Nome da variável
+- *Coluna 2*: Coeficiente estimado $\hat{\beta}_0$, o intercepto, e $\hat{\beta}_1$, associado ao perfil do agressor.
+- *Coluna 3*: É o desvio padrão da estimativas de $\beta$
+- *Coluna 4*: É a estatistica `t` utilizada para fazer o teste de hipótese e neste caso, tem-se: $$H_0:\beta_0=0$$ 
+- $$H_1:\beta_0 \neq 0$$ 
+- e 
+- $$H_0:\beta_1=0$$
+- $$H_1:\beta_1 \neq 0$$
+
+## Entendendo os resultados {#modelos-lineares-rev-27}
+
+- *Coluna 5*: É o p-valor, a probabilidade de encontrarmos valores mais extremos da estatística t.
+- Os asteriscos indicam \*\*\* signicante a 0,1%; \*\* a 1%; \* a 5%; e $.$ a 10%.
+- **[Interpretando o coeficiente]{.underline}**
+- O intercepto estimado corresponde à indenização média, em reais, nos casos com agressora mulher. A soma do intercepto com o coeficiente de `agressor_homem` corresponde à média nos casos com agressor homem. O coeficiente da variável binária é, portanto, a diferença entre as duas médias.
+
+## Teste de médias e regressão com uma variável binária {#modelos-lineares-rev-28}
+
+- Quando o modelo possui apenas uma variável explicativa binária, o teste sobre seu coeficiente reproduz a comparação entre as médias dos dois grupos. A regressão oferece uma forma de representar a mesma comparação e prepara a inclusão posterior de outras variáveis.
+**3. $R^2$**: indica a proporção da variabilidade observada na indenização que é representada pelo modelo. Um valor baixo não invalida a associação estimada, mas mostra que grande parte da variação permanece fora do modelo.
+
+## Teste de médias e regressão com uma variável binária {#modelos-lineares-rev-29}
+
+**4. Estatística F**: testa conjuntamente se os coeficientes das variáveis explicativas são iguais a zero. Em uma regressão simples, esse teste produz a mesma conclusão do teste $t$ aplicado ao único coeficiente angular.
+- $$H_0:\beta_1=...=\beta_k=0$$
+- contra 
+- $$H_1: H_0\text{ é falsa}$$
+
+## Visualizando os dados dos dois grupos {#modelos-lineares-rev-30}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A regressão com uma variável binária compara dois grupos.
+- Antes de representar o modelo por uma reta, é mais informativo observar a distribuição dos valores individuais em cada grupo. O boxplot resume mediana, quartis e valores mais afastados; os pontos mostram as observações que deram origem a esse resumo.
+- Para tornar visível a região em que se concentra a maior parte dos casos, o eixo vertical será apresentado somente até R$ 100 mil.
+- Essa ampliação não exclui as observações superiores do banco nem dos cálculos do modelo.
+
+```{r}
+#| label: modelos-lineares-chunk-3
+#| echo: false
+#| fig-cap: "Valor da indenização segundo o perfil do agressor, com visualização limitada a R$ 100 mil"
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(
+  dados_modelos,
+  aes(x = perfil_agressor, y = valor_indenizacao_jul2026, color = perfil_agressor)
+) +
+  geom_boxplot(width = 0.42, outlier.shape = NA, alpha = 0.12) +
+  geom_jitter(
+    width = 0.12,
+    alpha = 0.35,
+    size = 1.5
+  ) +
+  scale_color_manual(values = c("Mulher" = cor_verde, "Homem" = cor_azul)) +
+  coord_cartesian(ylim = c(0, 100000)) +
+  labs(
+    x = "Perfil do agressor",
+    y = "Indenização atualizada (R$)"
+  ) +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), legend.position = "none")
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-3
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Valores estimados e resíduos {#modelos-lineares-rev-31}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Uma vez estimados $\hat{\beta}_0$ e $\hat{\beta}_1$ temos os valores ajustados ou também denominados de valores preditos ou *fitted values*.
+
+- Para uma observação qualquer $i$, seu valor estimado é:
+
+- $$\hat{y}_i= \hat{\beta}_0 + \hat{\beta}_1x_i$$
+
+- Todos os valores $\hat{y}$ estarão sobre a reta de regressão.
+
+- O resíduo, tal qual definido anteriormente, será a diferença entre o valor ajustado $\hat{y}$ e o verdadeiro $y$ em nosso banco de dados:
+
+- $$\hat{u}_i = y_i - \hat{y}_i$$
+
+- Se $\hat{u_i} > 0$ a regressão subestima $y_i$.
+- Se $\hat{u_i} < 0$ a reta superestima $y_i$. O cenário ideal é quando $\hat{u}_i= 0$, algo que quase nunca acontece.
+
+```{r}
+#| label: modelos-lineares-chunk-4
+#| echo: false
+#| fig-cap: "Distribuição dos resíduos do modelo em nível"
+
+resid_nivel <- residuals(modelo_nivel)
+
+ggplot(data.frame(residuo = resid_nivel), aes(x = residuo)) +
+  geom_density(fill = cor_azul, color = cor_azul, alpha = 0.25, linewidth = 1) +
+  geom_vline(xintercept = 0, color = cor_marrom, linetype = "dashed") +
+  labs(x = "Resíduo (R$)", y = "Densidade") +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank())
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-4
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Valores estimados e resíduos {#modelos-lineares-rev-32}
+
+- A distribuição está centrada próxima de zero, mas apresenta uma cauda direita longa.
+- Isso ocorre porque os valores monetários positivos são assimétricos: poucos casos possuem indenizações muito superiores às demais.
+- Uma transformação logarítmica de $Y$ pode tornar essa distribuição menos assimétrica.
+
+## Transformando a indenização: o modelo log–nível {#modelos-lineares-rev-33}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- No modelo log–nível, a variável dependente passa a ser o logaritmo da indenização, enquanto a variável explicativa permanece em nível:
+
+- $$\log(Indenização_i)=\beta_0+\beta_1 AgressorHomem_i+u_i.$$
+
+```{r}
+#| label: modelos-lineares-chunk-5
+#| echo: false
+
+modelo_log <- lm(
+  log(valor_indenizacao_jul2026) ~ agressor_homem,
+  data = dados_modelos
+)
+
+summary(modelo_log)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-5
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Transformando a indenização: o modelo log–nível {#modelos-lineares-rev-34}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Como `agressor_homem` é binária, a variação percentual exata associada ao grupo dos agressores homens, em comparação com o grupo das agressoras mulheres, é calculada por $100(e^{\widehat\beta_1}-1)$:
+
+```{r}
+#| label: modelos-lineares-chunk-6
+#| echo: false
+variacao_percentual_agressor <-
+  100 * (exp(coef(modelo_log)["agressor_homem"]) - 1)
+
+variacao_percentual_agressor
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-6
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Transformando a indenização: o modelo log–nível {#modelos-lineares-rev-35}
+
+- O resultado de aproximadamente `r formatC(100 * (exp(coef(modelo_log)[["agressor_homem"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`% indica quanto o valor ajustado para os casos com agressor homem difere do valor ajustado para os casos com agressora mulher. Para compreender essa comparação, podemos reconstruir os valores dos dois grupos.
+- Para a agressora mulher, `agressor_homem = 0`. O valor ajustado no logaritmo é, portanto, apenas o intercepto:
+- $$\widehat{\log(Indenização)}_{Mulher}=\widehat\beta_0.$$
+- Para o agressor homem, `agressor_homem = 1`. O valor ajustado é a soma do intercepto com o coeficiente da variável binária:
+
+## Transformando a indenização: o modelo log–nível {#modelos-lineares-rev-36}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- $$\widehat{\log(Indenização)}_{Homem}=\widehat\beta_0+\widehat\beta_1.$$
+
+- Aplicando a função exponencial, retornamos à escala monetária em reais:
+
+```{r}
+#| label: modelos-lineares-chunk-7
+#| echo: false
+beta_0_log <- coef(modelo_log)["(Intercept)"]
+beta_1_log <- coef(modelo_log)["agressor_homem"]
+
+valor_mulher_reais <- exp(beta_0_log)
+valor_homem_reais <- exp(beta_0_log + beta_1_log)
+
+estimativas_grupos <- data.frame(
+  Grupo = c("Agressora mulher", "Agressor homem"),
+  `Cálculo no log` = c("β₀", "β₀ + β₁"),
+  `Valor retrans­formado (R$)` = c(valor_mulher_reais, valor_homem_reais),
+  check.names = FALSE
+)
+
+estimativas_grupos
+
+valor_homem_reais - valor_mulher_reais
+valor_homem_reais / valor_mulher_reais
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-7
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Transformando a indenização: o modelo log–nível {#modelos-lineares-rev-37}
+
+- O modelo estima um valor retrans­formado de aproximadamente R$ `r formatC(exp(coef(modelo_log)[["(Intercept)"]]), format = "f", digits = 2, big.mark = ".", decimal.mark = ",")` para os casos com agressora mulher e R$ `r formatC(exp(sum(coef(modelo_log))), format = "f", digits = 2, big.mark = ".", decimal.mark = ",")` para os casos com agressor homem. A diferença é de aproximadamente R$ `r formatC(exp(sum(coef(modelo_log))) - exp(coef(modelo_log)[["(Intercept)"]]), format = "f", digits = 2, big.mark = ".", decimal.mark = ",")`, e o segundo valor corresponde a cerca de `r formatC(exp(coef(modelo_log)[["agressor_homem"]]), format = "f", digits = 2, decimal.mark = ",")` vez o primeiro.
+
+## Retransformação e interpretação {#modelos-lineares-rev-38}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Esses valores resultam da exponencial dos valores ajustados no logaritmo.
+- Eles representam valores típicos ajustados — equivalentes à média geométrica de cada grupo — e não as médias aritméticas das indenizações. A obtenção da média aritmética prevista na escala original exige uma correção adicional para a retrans­formação.
+- Para a interpretação do coeficiente entre os grupos, contudo, a razão e a diferença percentual permanecem válidas.
+
+- O coeficiente descreve uma associação no banco analisado, e não um efeito causal.
+
+```{r}
+#| label: modelos-lineares-chunk-8
+#| echo: false
+#| fig-cap: "Distribuição dos resíduos: modelos em nível e log–nível"
+#| fig-width: 9
+#| fig-height: 4.5
+
+residuos_comparacao <- bind_rows(
+  data.frame(Modelo = "Nível", Residuo = residuals(modelo_nivel)),
+  data.frame(Modelo = "Log–nível", Residuo = residuals(modelo_log))
+)
+
+ggplot(residuos_comparacao, aes(x = Residuo, fill = Modelo, color = Modelo)) +
+  geom_density(alpha = 0.18, linewidth = 1) +
+  geom_vline(xintercept = 0, color = cor_cinza, linetype = "dashed") +
+  facet_wrap(~ Modelo, scales = "free") +
+  scale_fill_manual(values = c("Nível" = cor_azul, "Log–nível" = cor_verde)) +
+  scale_color_manual(values = c("Nível" = cor_azul, "Log–nível" = cor_verde)) +
+  labs(x = "Resíduo", y = "Densidade") +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), legend.position = "none")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-8
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Retransformação e interpretação {#modelos-lineares-rev-39}
+
+- Neste banco, a transformação reduz substancialmente a cauda longa observada no modelo em nível.
+- Por isso, o modelo log–nível será a especificação principal nas aplicações seguintes. A escolha não decorre apenas do formato do gráfico: também deve considerar a pergunta, a interpretação pretendida e as demais hipóteses do modelo.
+
+## Propriedades algébricas do MQO {#modelos-lineares-rev-40}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- (1) A Soma dos Resíduos é zero: 
+
+- $$\sum_{i=1}^{n} \hat{u}_i = 0$$
+
+```{r}
+#| label: modelos-lineares-chunk-9
+#| echo: false
+
+sum(resid_nivel)
+
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-9
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Propriedades algébricas do MQO {#modelos-lineares-rev-41}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- (2) A covariancia amostral entre a variavel explicativa e os resíduos é zero:
+
+- $$\sum_{i=1}^{n} x_i \hat{u}_i = 0$$
+
+```{r}
+#| label: modelos-lineares-chunk-10
+#| echo: false
+#obtendo a variável x
+x <- dados_modelos$agressor_homem
+
+#somando com os residuos
+sum(x * resid_nivel)
+
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-10
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Propriedades algébricas do MQO {#modelos-lineares-rev-42}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- (3) O ponto $(\bar{x},\bar{y})$ sempre estará sob a reta de regressão.
+
+- (4) A média dos valores estimados, $\bar{\hat{y}}$ é igual a média dos valores observados $\bar{y}$.
+
+```{r}
+#| label: modelos-lineares-chunk-11
+#| echo: false
+
+#y dos dados 
+y <- dados_modelos$valor_indenizacao_jul2026
+mean(y)
+
+#y estimado
+y_hat <- fitted.values(modelo_nivel)
+mean(y_hat)
+
+mean(y) - mean(y_hat)
+
+isTRUE(all.equal(mean(y), mean(y_hat)))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-11
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Propriedades algébricas do MQO {#modelos-lineares-rev-43}
+
+- (5) Note que as estimatvas de MQO decompõe $y$ em 2 partes: 1) os valores ajustados $\hat{y}$ e os resíduos $\hat{u}$.
+- (6) Os valores de $\hat{y}$ e $\hat{u}$ são não correlacionados na amostra!
+
+## Qualidade do ajuste {#modelos-lineares-rev-44}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Depois de comparar os resíduos, adotamos o modelo log–nível como especificação principal. A qualidade do ajuste será, portanto, calculada para o modelo em que a variável dependente é $\log(Indenização)$. A pergunta passa a ser: **qual parcela da variação observada no logaritmo da indenização é representada pelo perfil do agressor?**
+
+- Para aplicar as definições, primeiro identificamos os valores observados, os valores ajustados e os resíduos desse modelo:
+
+```{r}
+#| label: modelos-lineares-chunk-12
+#| echo: false
+y_log <- log(dados_modelos$valor_indenizacao_jul2026)
+y_hat_log <- fitted(modelo_log)
+residuos_log <- residuals(modelo_log)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-12
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Qualidade do ajuste {#modelos-lineares-rev-45}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Considere as seguintes definições.
+
+- Soma dos Quadrado Totais (SQT):
+
+- $$\text{SQT} = \sum_{i=1}^{n} (y_i - \bar{y})^2$$
+
+```{r}
+#| label: modelos-lineares-chunk-13
+#| echo: false
+# Calcular a média do logaritmo da indenização
+media_y_log <- mean(y_log)
+
+# Calcular a Soma dos Quadrados Totais (SQT)
+sqt_log <- sum((y_log - media_y_log)^2)
+sqt_log
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-13
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Qualidade do ajuste {#modelos-lineares-rev-46}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Soma dos Quadrados Explicados (SQE):
+
+- $$\text{SQE} = \sum_{i=1}^{n} (\hat{y}_i - \bar{y})^2$$
+
+```{r}
+#| label: modelos-lineares-chunk-14
+#| echo: false
+
+# Calcular a Soma dos Quadrados Explicados (SQE)
+sqe_log <- sum((y_hat_log - media_y_log)^2)
+sqe_log
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-14
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Qualidade do ajuste {#modelos-lineares-rev-47}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Soma dos Quadrados dos Resíduos (SQR):
+
+- $$\text{SQR} = \sum_{i=1}^{n} \hat{u}_i^2$$
+
+```{r}
+#| label: modelos-lineares-chunk-15
+#| echo: false
+residuos_quadrados_log <- residuos_log^2
+sqr_log <- sum(residuos_quadrados_log)
+sqr_log
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-15
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Qualidade do ajuste {#modelos-lineares-rev-48}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O resultado mais importante é o seguinte:
+
+- $$SQT =  SQE + SQR$$ 
+
+- É a partir dessa igualdade que podemos mostrar algo sobre o ajuste dos MQO.
+
+- Dividindo ambos os lados por $SQT$, teremos
+
+- $$1 = \frac{\text{SQE}}{\text{SQT}}  + \frac{\text{SQR}}{\text{SQT}}$$ 
+
+- Rearranjando os termos
+
+- $$R^2 = \frac{\text{SQE}}{\text{SQT}} = 1 - \frac{\text{SQR}}{\text{SQT}}$$
+
+```{r}
+#| label: modelos-lineares-chunk-16
+#| echo: false
+
+# R-quadrado do modelo log–nível
+r_quadrado_log <- 1 - (sqr_log / sqt_log)
+r_quadrado_log
+
+# Conferindo o valor informado por summary()
+summary(modelo_log)$r.squared
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-16
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Qualidade do ajuste {#modelos-lineares-rev-49}
+
+- Nesse modelo, o $R^2$ é a proporção da variação amostral do **logaritmo da indenização** representada pela variável `agressor_homem`.
+- Ele não mede a proporção da variação da indenização em reais e tampouco demonstra uma relação causal.
+- Na regressão linear simples com intercepto, seu valor estará entre 0 e 1.
+
+## Unidade de medida {#modelos-lineares-rev-50}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Vejamos o efeito de mudanças na unidade de medida. O primeiro modelo expressa a indenização em reais; o segundo divide o valor por mil e o expressa em milhares de reais.
+
+```{r}
+#| label: modelos-lineares-chunk-17
+#| echo: false
+
+modelo_reais <- lm(
+  valor_indenizacao_jul2026 ~ agressor_homem,
+  data = dados_modelos
+)
+
+modelo_mil <- lm(
+  I(valor_indenizacao_jul2026 / 1000) ~ agressor_homem,
+  data = dados_modelos
+)
+
+tabela_escala <- data.frame(
+  Unidade = c("Reais", "Milhares de reais"),
+  Intercepto = c(coef(modelo_reais)[1], coef(modelo_mil)[1]),
+  `Coeficiente: agressor homem` = c(coef(modelo_reais)[2], coef(modelo_mil)[2]),
+  `Estatística t` = c(
+    summary(modelo_reais)$coefficients[2, 3],
+    summary(modelo_mil)$coefficients[2, 3]
+  ),
+  `Valor-p` = c(
+    summary(modelo_reais)$coefficients[2, 4],
+    summary(modelo_mil)$coefficients[2, 4]
+  ),
+  `R²` = c(summary(modelo_reais)$r.squared, summary(modelo_mil)$r.squared),
+  check.names = FALSE
+)
+
+kable(
+  tabela_escala,
+  digits = 4,
+  caption = "O mesmo modelo com a indenização em reais e em milhares de reais"
+)
+```
+
+
+- Ao dividir $Y$ por mil, o intercepto, o coeficiente e os erros-padrão também são divididos por mil. A estatística $t$, o valor-p e o $R^2$ não se alteram. A relação estimada é a mesma; apenas mudou a unidade utilizada para comunicá-la.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-17
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Importante {#modelos-lineares-rev-52}
+
+- O $R^2$ e os testes de hipótese não dependem das unidades de medida.
+- Se a variável explicativa for multiplicada por uma constante, seu coeficiente será dividido pela mesma constante.
+- Se for dividida por uma constante, seu coeficiente será multiplicado por ela.
+
+## Incorporando não linearidades nas variáveis {#modelos-lineares-rev-53}
+
+- As transformações logarítmicas alteram a forma funcional e, consequentemente, a interpretação dos coeficientes.
+- As quatro formas mais usuais distinguem variações absolutas e relativas em $X$ e em $Y$.
+
+## Incorporando não linearidades nas variáveis {#modelos-lineares-rev-54}
+
+| Modelo | Dependente |  Explicativa | Interpretação de $\beta_1$     |
+|--------------------|--------------|--------------|------------------|
+| Nível–nível | $y$     | $x$      | Uma unidade em $x$ está associada a $\beta_1$ unidades em $y$ |
+| Nível–log   | $y$     | $\ln(x)$ | 1% em $x$ está associado a aproximadamente $\beta_1/100$ unidade em $y$ |
+| Log–nível   | $\ln(y)$ | $x$ | Uma unidade em $x$ está associada a aproximadamente $100\beta_1$% em $y$ |
+| Log–log     | $\ln(y)$ | $\ln(x)$ | 1% em $x$ está associado a aproximadamente $\beta_1$% em $y$ |
+
+## Representação gráfica das quatro formas {#modelos-lineares-rev-55}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+Os gráficos abaixo representam as formas funcionais em uma escala comum, de 0 a 1. Eles são conceituais: servem para comparar o formato das relações, e não correspondem aos valores do banco da aplicação. Os parâmetros foram escolhidos para tornar visíveis as diferenças de curvatura. No modelo log–log, utilizamos uma elasticidade positiva inferior a 1, produzindo crescimento a taxas decrescentes.
+
+```{r}
+#| label: modelos-lineares-chunk-18
+#| echo: false
+#| fig-cap: "Representação conceitual das formas funcionais. Elaboração própria, adaptada de Maia (2017)."
+#| fig-width: 10
+#| fig-height: 7
+
+x_forma <- seq(1, 10, length.out = 200)
+
+formas_grafico <- bind_rows(
+  data.frame(Forma = "Nível–nível", X = x_forma, Y_original = x_forma),
+  data.frame(Forma = "Log–nível", X = x_forma, Y_original = exp(0.38 * x_forma)),
+  data.frame(Forma = "Nível–log", X = x_forma, Y_original = log(x_forma)),
+  data.frame(Forma = "Log–log", X = x_forma, Y_original = x_forma^0.35)
+) |>
+  mutate(Forma = factor(
+    Forma,
+    levels = c("Nível–nível", "Log–nível", "Nível–log", "Log–log")
+  )) |>
+  group_by(Forma) |>
+  mutate(Y = (Y_original - min(Y_original)) / (max(Y_original) - min(Y_original))) |>
+  ungroup()
+
+ggplot(formas_grafico, aes(x = X, y = Y)) +
+  geom_line(color = cor_azul, linewidth = 1.25) +
+  facet_wrap(~ Forma, ncol = 2) +
+  scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)) +
+  labs(x = "X", y = "Valor esperado de Y — escala normalizada") +
+  theme_minimal(base_size = 10) +
+  theme(
+    panel.grid.minor = element_blank(),
+    strip.text = element_text(face = "bold", color = cor_azul)
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-18
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Representação gráfica das quatro formas {#modelos-lineares-rev-56}
+
+Fonte conceitual: Maia, Alexandre Gori. *Econometria: conceitos e aplicações*. Capítulo 4, 2017. Ver também os [gráficos das formas funcionais apresentados pelo autor](https://www4.eco.unicamp.br/docentes/gori/images/arquivos/EconometriaI/Econometria_FormasFuncionais.pdf).
+- Para comparar empiricamente as quatro formas com a mesma amostra, utilizaremos apenas as observações de `dados_modelos` que possuem pelo menos um tipo de prova.
+- Essa restrição é necessária porque $\log(0)$ não é definido. A variável explicativa será o número de tipos de prova, e a variável dependente será o valor positivo da indenização.
+
+## Modelo Nível-Nível {#modelos-lineares-rev-57}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Uma variação absoluta em $X$ está associada a uma variação absoluta em $Y$.
+
+```{r}
+#| label: modelos-lineares-chunk-19
+#| echo: false
+modelo_nn <- lm(
+  valor_indenizacao_jul2026 ~ numero_provas,
+  data = subset(dados_modelos, numero_provas > 0)
+)
+
+summary(modelo_nn)
+
+beta_nn <- coef(modelo_nn)["numero_provas"]
+beta_nn
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-19
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Modelo Nível-Nível {#modelos-lineares-rev-58}
+
+O coeficiente estimado é aproximadamente R$ 1.985,73. Portanto, cada tipo adicional de prova está associado, em média, a um acréscimo de R$ 1.985,73 no valor da indenização. Essa é uma interpretação absoluta: uma unidade adicional em $X$ corresponde a uma variação monetária em $Y$.
+
+## Modelo Nível-log {#modelos-lineares-rev-59}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O modelo nível–log mantém a indenização em reais e transforma o número de provas em logaritmo.
+- Variações relativas em $X$ estão associadas a variações absolutas em $Y$.
+
+```{r}
+#| label: modelos-lineares-chunk-20
+#| echo: false
+modelo_nl <- lm(
+  valor_indenizacao_jul2026 ~ log(numero_provas),
+  data = subset(dados_modelos, numero_provas > 0)
+)
+
+summary(modelo_nl)
+
+beta_nl <- coef(modelo_nl)["log(numero_provas)"]
+
+# Variação em reais associada a aumentos de 1% e 10% em X
+beta_nl / 100
+beta_nl / 10
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-20
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Modelo Nível-log {#modelos-lineares-rev-60}
+
+O coeficiente estimado é aproximadamente 3.152,49. Como $X$ está em log e $Y$ permanece em reais, um aumento de 1% no número de provas está associado a aproximadamente $\beta_1/100$, ou R$ 31,52, no valor da indenização. Um aumento de 10% está associado a aproximadamente R$ 315,25.
+- Essa interpretação exige cautela. O número de provas é uma contagem discreta e assume poucos valores inteiros.
+- Uma variação de 1% — por exemplo, passar de duas para 2,02 provas — não corresponde a uma mudança observável no banco. O modelo nível–log é útil para ensinar a forma funcional, mas sua interpretação substantiva é menos natural para essa variável.
+
+## Modelo Log-Nível {#modelos-lineares-rev-61}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Nesse modelo, $Y$ está em log e $X$ em nível. Uma unidade adicional em $X$ está associada a uma variação proporcional em $Y$.
+
+```{r}
+#| label: modelos-lineares-chunk-21
+#| echo: false
+
+modelo_ln <- lm(
+  log(valor_indenizacao_jul2026) ~ numero_provas,
+  data = subset(dados_modelos, numero_provas > 0)
+)
+
+summary(modelo_ln)
+
+beta_ln <- coef(modelo_ln)["numero_provas"]
+
+# Variações percentual aproximada e exata em Y
+100 * beta_ln
+100 * (exp(beta_ln) - 1)
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-21
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Modelo Log-Nível {#modelos-lineares-rev-62}
+
+O coeficiente estimado é aproximadamente 0,0244. Para cada tipo adicional de prova, a indenização varia aproximadamente $100\beta_1=2,44$%. Pela transformação exata, $100(e^{\beta_1}-1)$, o aumento estimado é de aproximadamente 2,47%.
+- Nesse caso, a interpretação é mais direta: passar de um para dois tipos de prova, ou de dois para três, representa uma unidade adicional em $X$. O modelo supõe que cada unidade adicional esteja associada à mesma variação proporcional em $Y$.
+
+## Modelo Log-Log {#modelos-lineares-rev-63}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Nesse modelo, tanto $X$ quanto $Y$ estão em log. O coeficiente é uma elasticidade: uma variação de 1% em $X$ está associada a uma variação aproximada de $\beta_1$% em $Y$.
+
+```{r}
+#| label: modelos-lineares-chunk-22
+#| echo: false
+modelo_ll <- lm(
+  log(valor_indenizacao_jul2026) ~ log(numero_provas),
+  data = subset(dados_modelos, numero_provas > 0)
+)
+
+summary(modelo_ll)
+
+beta_ll <- coef(modelo_ll)["log(numero_provas)"]
+
+# Variação percentual aproximada em Y para aumentos de 1% e 10% em X
+beta_ll
+10 * beta_ll
+
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-22
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Modelo Log-Log {#modelos-lineares-rev-64}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+O coeficiente estimado é aproximadamente 0,0355. Ele é uma elasticidade: um aumento de 1% no número de provas está associado a um aumento aproximado de 0,0355% na indenização. Um aumento de 10% está associado, aproximadamente, a um aumento de 0,355% na indenização.
+
+- O modelo não afirma que um aumento de 3% em $X$ produz um aumento de 1% em $Y$.
+- Com a elasticidade estimada neste banco, um aumento de 3% em $X$ corresponderia a apenas cerca de $3 \times 0{,}0355=0{,}107$% em $Y$.
+- Novamente, como o número de provas é discreto, variações percentuais pequenas possuem interpretação limitada.
+
+```{r}
+#| label: modelos-lineares-chunk-23
+#| echo: false
+
+resumo_forma <- function(modelo, nome) {
+  c(
+    Modelo = nome,
+    Coeficiente = unname(coef(modelo)[2]),
+    `Erro-padrão` = summary(modelo)$coefficients[2, 2],
+    `Valor-p` = summary(modelo)$coefficients[2, 4],
+    `R²` = summary(modelo)$r.squared
+  )
+}
+
+tabela_formas <- rbind(
+  resumo_forma(modelo_nn, "Nível–nível"),
+  resumo_forma(modelo_nl, "Nível–log"),
+  resumo_forma(modelo_ln, "Log–nível"),
+  resumo_forma(modelo_ll, "Log–log")
+) |>
+  as.data.frame(stringsAsFactors = FALSE)
+
+for (coluna in names(tabela_formas)[-1]) {
+  tabela_formas[[coluna]] <- as.numeric(tabela_formas[[coluna]])
+}
+
+kable(
+  tabela_formas,
+  digits = 4,
+  caption = "Comparação das quatro formas funcionais"
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-23
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Como escolher a forma funcional? {#modelos-lineares-rev-65}
+
+- A escolha não deve ser feita apenas pelo valor-p.
+- Ela depende da pergunta, da escala das variáveis, da interpretação pretendida e do comportamento dos resíduos.
+- Neste exemplo, as quatro especificações servem principalmente para demonstrar como a transformação altera a leitura dos coeficientes.
+- Os valores-p são superiores aos níveis usuais de significância e os valores de $R^2$ são baixos nas quatro formas.
+- Portanto, essa aplicação não fornece evidência de uma associação precisa entre o número de tipos de prova e o valor da indenização.
+
+## Regressão linear múltipla (RLM) {#modelos-lineares-rev-66}
+
+- A RLM é uma extensão natural da RLS. Em vez de termos apenas uma variável explicativa, podemos ter $k$ variáveis explicativas:
+- $$y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_3 + \ldots + \beta_k x_k + u$$
+- A hipótese fundamental é a de que:
+- $$E(u|x_1, . . . ,x_k) = 0$$
+- Se uma das variáveis explicativas estiver correlacionada com $u$, a hipótese acima será violada.
+- Sob as hipóteses do modelo, os estimadores de MQO são não viesados.
+
+## Exemplos de regressão múltipla no contexto jurídico {#modelos-lineares-rev-67}
+
+- [**Determinação de Fatores que Afetam o Valor de Indenizações:**]{.underline}
+-  * **Variável Dependente ($Y$)**: Valor da Indenização.
+-  * **Variáveis Independentes ($X$)**: Idade da Vítima, Gravidade do Dano, Jurisdição. 
+-  * **Objetivo**: Analisar como a idade da vítima, a gravidade do dano e a jurisdição influenciam o valor das indenizações concedidas
+- $$Indenização = \beta_0 + \beta_1 idade + \beta_2 Gravidade + \beta_3 Jurisdição + u$$
+- [**Análise de Variáveis que Influenciam Taxas de Condenação em Casos Criminais:**]{.underline}
+  * **Variável Dependente ($Y$)**: Taxa de Condenação.
+
+## Exemplos de regressão múltipla no contexto jurídico {#modelos-lineares-rev-68}
+
+* **Variáveis Independentes($X$)**: Idade do Réu, Tipo de Crime, Local do Julgamento. 
+  * **Objetivo**: Investigar como a idade do réu, o tipo de crime e o local do julgamento afetam a probabilidade de condenação.
+- $$Tx.Condenação = \beta_0 + \beta_1  idade  +  \beta_2 Local  + \beta_3  crime + u$$
+- [**Análise de Fatores que Influenciam a Taxa de Feminicídio:**]{.underline} 
+  * **Variável Dependente ($Y$)**: Taxa de Feminicídio por 100.000 mulheres
+  * **Variáveis Independentes ($X$)**: Taxa de Desemprego, Índice de Educação, Presença de Políticas de Proteção à Mulher.
+
+## Exemplos de regressão múltipla no contexto jurídico {#modelos-lineares-rev-69}
+
+* **Objetivo**: Investigar como o desemprego, o nível de educação e a existência de políticas de proteção à mulher estão relacionados à taxa de feminicídio em diferentes regiões.
+- $$Tx.feminicidio = \beta_0 + \beta_1 desemprego + \beta_2 educ + \beta_3 política + u $$
+
+## A interpretação da equação de regressão de MQO {#modelos-lineares-rev-70}
+
+- Tal qual no modelo de RLS, temos que:
+- $$\Delta y = \beta_1 \Delta x_1 + \beta_2 \Delta x_2 + ...+\beta_k \Delta x_k$$
+- O coeficiente $\beta_j$, com $j=1,...,k$, mede a associação parcial entre o incremento de uma unidade de $x_j$ e $y$, mantidas constantes as demais variáveis.
+- Nos modelos que utilizam logaritmos, a interpretação deve seguir a forma funcional apresentada anteriormente.
+- Suponha que estejamos interessados no efeito de $x_1$.
+- Podemos fazer o seguinte exercício: Tudo o mais constante qual o efeito de $x_1$ em $y$:
+- $$\frac{\Delta y}{\Delta x} = \beta_1 $$
+
+## A interpretação da equação de regressão de MQO {#modelos-lineares-rev-71}
+
+- Manter outros fatores observados fixos permite interpretar cada coeficiente como uma associação parcial.
+- Isso, isoladamente, não reproduz um experimento nem identifica causalidade.
+- Uma interpretação causal exige, entre outras condições, que a hipótese $$E(u|x_1, . . . ,x_k) = 0$$ seja plausível no desenho da pesquisa.
+
+## Representação matricial dos estimadores de MQO {#modelos-lineares-rev-72}
+
+- A mecânica para obter estimativas de $\beta_j$ é mais extensa. O `R` fornece essas estimativas diretamente.
+- Ainda assim, convém apresentar a representação matricial utilizada no cálculo dos parâmetros.
+- Considere o modelo para a $i$-ésima observação
+- $$y_i = \beta_0 + \beta_1 x_{i1} + \beta_{2} x_{i2} + \beta_{3} x_{i3} + \ldots + \beta_k x_{ik} + u$$
+- como temos $n$ observações (tamanho de nossa amostra), podemos organizar esses valores em vetores e matrizes.
+- Assim, representamos o modelo de RLM da seguinte maneira:
+- $$\mathbf{Y} = \mathbf{X} \boldsymbol{\beta} + \mathbf{u}$$
+
+## Representação matricial dos estimadores de MQO {#modelos-lineares-rev-73}
+
+- Queremos encontrar um estimador de $\boldsymbol{\beta}$, que chamaremos de $\boldsymbol{\hat{\beta}}$. Esse estimador será dado por:
+- $$\hat{\boldsymbol{\beta}} = (\mathbf{X}^T \mathbf{X})^{-1} \mathbf{X}^T \mathbf{y}$$
+- Onde $\mathbf{X}^T$ é a matriz transposta de $\mathbf{X}$, e $(\mathbf{X}^T \mathbf{X})^{-1}$ é a matriz inversa da seguinte multiplicação de matrizes, $(\mathbf{X}^T \mathbf{X})$
+- Esse vetor de estimativas irá nos fornecer os valores para os $\beta_j$, com $j=1,...,k$.
+
+## Estimativas de MQO {#modelos-lineares-rev-74}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Vamos ampliar o modelo da indenização.
+- Além do perfil do agressor, incluiremos o número de tipos de prova, o grupo do tribunal e a indicação de que a plataforma integra a ação. `Outros_Tribunais` e os processos nos quais a plataforma não faz parte serão as categorias de referência:
+
+- $$\log(Indenização_i) = \beta_0 + \beta_1 AgressorHomem_i + \beta_2 NúmeroProvas_i + \delta_1 TribunalA_i + \delta_2 TribunalB_i + \gamma PlataformaParte_i + u_i$$
+
+```{r}
+#| label: modelos-lineares-chunk-24
+#| echo: false
+
+modelo_log_agressor <- lm(
+  log(valor_indenizacao_jul2026) ~ agressor_homem,
+  data = dados_modelos
+)
+
+rlm <- lm(
+  log(valor_indenizacao_jul2026) ~
+    agressor_homem + numero_provas + tribunal_grupo + plataforma_sim,
+  data = dados_modelos
+)
+
+summary(rlm)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-24
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Interpretando os resultados da regressão múltipla {#modelos-lineares-rev-75}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Na regressão múltipla, cada coeficiente é interpretado mantendo constantes as demais variáveis incluídas.
+- Como a variável dependente está em log, a interpretação percentual exata de um coeficiente $\widehat\beta$ é $100(e^{\widehat\beta}-1)$%.
+
+```{r}
+#| label: modelos-lineares-chunk-25
+#| echo: false
+coeficientes_rlm <- coef(rlm)
+
+tabela_interpretacao_rlm <- data.frame(
+  Termo = c(
+    "Intercepto",
+    "Agressor homem",
+    "Número de provas",
+    "Tribunal A",
+    "Tribunal B",
+    "Plataforma faz parte"
+  ),
+  Coeficiente = unname(coeficientes_rlm),
+  Cálculo = c(
+    sprintf("exp(%.4f)", coeficientes_rlm[1]),
+    sprintf("100 × [exp(%.4f) − 1]", coeficientes_rlm[2]),
+    sprintf("100 × [exp(%.4f) − 1]", coeficientes_rlm[3]),
+    sprintf("100 × [exp(%.4f) − 1]", coeficientes_rlm[4]),
+    sprintf("100 × [exp(%.4f) − 1]", coeficientes_rlm[5]),
+    sprintf("100 × [exp(%.4f) − 1]", coeficientes_rlm[6])
+  ),
+  Resultado = c(
+    exp(coeficientes_rlm[1]),
+    100 * (exp(coeficientes_rlm[2]) - 1),
+    100 * (exp(coeficientes_rlm[3]) - 1),
+    100 * (exp(coeficientes_rlm[4]) - 1),
+    100 * (exp(coeficientes_rlm[5]) - 1),
+    100 * (exp(coeficientes_rlm[6]) - 1)
+  ),
+  Unidade = c("R$", "%", "%", "%", "%", "%"),
+  Referência = c(
+    "Mulher, zero provas e Outros Tribunais",
+    "Agressora mulher",
+    "Valor anterior do número de provas",
+    "Outros Tribunais",
+    "Outros Tribunais",
+    "Plataforma não faz parte"
+  ),
+  check.names = FALSE
+)
+
+kable(
+  tabela_interpretacao_rlm,
+  digits = c(NA, 4, NA, 2, NA, NA),
+  caption = "Transformação dos coeficientes do modelo log–nível"
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-25
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Intercepto {#modelos-lineares-rev-76}
+
+- O intercepto estimado é `r formatC(coef(rlm)[["(Intercept)"]], format = "f", digits = 4, decimal.mark = ",")`. Ele representa o valor ajustado do logaritmo da indenização para a categoria de referência: agressora mulher, nenhuma prova contabilizada, processo do grupo `Outros_Tribunais` e plataforma fora da ação. Aplicando a exponencial, obtemos aproximadamente R$ `r formatC(exp(coef(rlm)[["(Intercept)"]]), format = "f", digits = 2, big.mark = ".", decimal.mark = ",")`.
+
+## Intercepto {#modelos-lineares-rev-77}
+
+- Entretanto, o banco utilizado neste capítulo possui entre um e quatro tipos de prova por processo.
+- Como não há observações com `numero_provas = 0`, o intercepto é necessário para definir a equação, mas não corresponde diretamente a um grupo observado.
+- Sua interpretação substantiva deve, portanto, ser feita com cautela.
+
+## Perfil do agressor {#modelos-lineares-rev-78}
+
+- O coeficiente de `agressor_homem` é `r formatC(coef(rlm)[["agressor_homem"]], format = "f", digits = 4, decimal.mark = ",")`. Ele compara casos com agressor homem aos casos com agressora mulher, mantendo constantes o número de provas, o grupo do tribunal e a participação da plataforma. Pela transformação exata, obtemos uma diferença de `r formatC(100 * (exp(coef(rlm)[["agressor_homem"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`%.
+
+## Perfil do agressor {#modelos-lineares-rev-79}
+
+- Portanto, para processos equivalentes nas demais variáveis do modelo, o valor ajustado da indenização é maior quando o agressor é homem do que quando a agressora é mulher.
+- Trata-se de uma diferença condicional às variáveis incluídas no modelo, e não da simples diferença bruta entre os dois grupos.
+
+## Número de provas {#modelos-lineares-rev-80}
+
+`numero_provas` é uma variável numérica discreta e assume, na amostra dos modelos, valores de 1 a 4. Seu coeficiente estimado é `r formatC(coef(rlm)[["numero_provas"]], format = "f", digits = 4, decimal.mark = ",")`. Pela transformação exata, um tipo adicional de prova corresponde a uma diferença estimada de `r formatC(100 * (exp(coef(rlm)[["numero_provas"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`%.
+
+## Número de provas {#modelos-lineares-rev-81}
+
+- O valor-p desse coeficiente é `r formatC(coef(summary(rlm))["numero_provas", "Pr(>|t|)"], format = "f", digits = 3, decimal.mark = ",")`. Portanto, nesta base sintética, não encontramos evidência estatística de associação entre o número de tipos de prova e o valor da indenização, mantidas constantes as demais variáveis. A ausência de significância não demonstra que a associação seja exatamente zero; indica que a estimativa não é suficientemente precisa para rejeitar essa hipótese no nível adotado.
+
+## Tribunal {#modelos-lineares-rev-82}
+
+- `tribunal_grupo` é uma variável qualitativa nominal, e `Outros_Tribunais` foi definido como referência.
+- O coeficiente do Tribunal A é `r formatC(coef(rlm)[["tribunal_grupoTribunal A"]], format = "f", digits = 4, decimal.mark = ",")`. Pela transformação exata, sua indenização ajustada é aproximadamente `r formatC(100 * (exp(coef(rlm)[["tribunal_grupoTribunal A"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`% maior que a do grupo de referência, mantidas constantes as demais variáveis.
+
+## Tribunal {#modelos-lineares-rev-83}
+
+- O coeficiente do Tribunal B é `r formatC(coef(rlm)[["tribunal_grupoTribunal B"]], format = "f", digits = 4, decimal.mark = ",")`. Nas mesmas condições, sua indenização ajustada é aproximadamente `r formatC(100 * (exp(coef(rlm)[["tribunal_grupoTribunal B"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`% maior que a de `Outros_Tribunais`.
+- Os dois coeficientes são comparações com a mesma referência.
+- Uma comparação direta entre os tribunais A e B exigiria calcular a diferença entre seus coeficientes ou alterar a categoria de referência.
+
+## Participação da plataforma {#modelos-lineares-rev-84}
+
+- O coeficiente de `plataforma_sim` é `r formatC(coef(rlm)[["plataforma_sim"]], format = "f", digits = 4, decimal.mark = ",")`. Ele compara casos nos quais a plataforma integra a ação com aqueles nos quais ela não faz parte, mantendo constantes o perfil do agressor, o número de provas e o grupo do tribunal. Pela transformação exata, o valor ajustado é aproximadamente `r formatC(100 * (exp(coef(rlm)[["plataforma_sim"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`% maior quando a plataforma faz parte da ação. O resultado deve ser lido como uma associação condicional observada nessa base sintética, e não como evidência causal.
+
+## Categoria de referência {#modelos-lineares-rev-85}
+
+- Com três categorias de tribunal e um intercepto, o modelo inclui apenas duas variáveis indicadoras. `Outros_Tribunais` não desaparece: ele é a categoria de referência, representada quando as indicadoras do Tribunal A e do Tribunal B são iguais a zero.
+
+## Como o R codifica variáveis qualitativas {#modelos-lineares-rev-86}
+
+- A saída anterior contém duas variáveis binárias — o perfil do agressor e a participação da plataforma — e uma variável nominal com três grupos de tribunal.
+- Os valores dos coeficientes já foram interpretados na seção anterior.
+- Agora examinaremos apenas como o R transforma essas categorias em variáveis numéricas para estimar o modelo.
+- Duas decisões são necessárias:
+  1. organizar as categorias no banco de dados de modo coerente;
+  2. definir a categoria utilizada como referência.
+
+## Variável binária ou *dummy* {#modelos-lineares-rev-87}
+
+- Uma variável binária assume o valor 1 quando determinada condição ocorre e 0 quando ela não ocorre. O coeficiente compara o grupo identificado por 1 com o grupo identificado por 0, mantidas constantes as demais variáveis do modelo.
+
+## Uma variável binária no modelo multivariado {#modelos-lineares-rev-88}
+
+- No nosso exemplo, o R utiliza a coluna `agressor_homem`, que assume 1 para agressor homem e 0 para agressora mulher. A categoria codificada como 0 não aparece como um coeficiente separado na saída: ela está incorporada ao intercepto e funciona como referência para o termo `agressor_homem`. A mesma lógica se aplica a `plataforma_sim`: 1 indica que a plataforma faz parte da ação e 0 indica que não faz.
+- Essas codificações integram o modelo multivariado já estimado, que também controla o número de provas e o grupo do tribunal.
+
+## Uma variável binária no modelo multivariado {#modelos-lineares-rev-89}
+
+- Como esse primeiro modelo não contém interação, não é necessário atribuir valores ao número de provas ou às demais variáveis para interpretar a *dummy*. O coeficiente de `agressor_homem` representa diretamente a diferença entre os dois grupos, mantidas constantes as outras variáveis.
+- No modelo log–nível, a razão entre os valores ajustados é $e^{\widehat\beta_1}$.
+
+## Uma variável binária no modelo multivariado {#modelos-lineares-rev-90}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O intercepto, porém, não é a média da indenização quando a agressora é mulher.
+- Para obter valores monetários representativos, calculamos médias previstas ajustadas.
+- Mantemos, para cada processo, os valores efetivamente observados de número de provas, tribunal e participação da plataforma; alteramos apenas o perfil do agressor e calculamos novamente as previsões. A média dessas previsões mostra o valor estimado para cada grupo sob a mesma distribuição dos demais controles.
+
+```{r}
+#| label: modelos-lineares-chunk-26
+#| echo: false
+#| fig-cap: "Interpretação de uma variável binária no modelo log–nível"
+#| fig-width: 8
+#| fig-height: 4.8
+
+fator_retransformacao_rlm <- mean(exp(residuals(rlm)))
+
+dados_mulher_ajustado <- dados_modelos
+dados_mulher_ajustado$agressor_homem <- 0
+
+dados_homem_ajustado <- dados_modelos
+dados_homem_ajustado$agressor_homem <- 1
+
+media_ajustada_mulher <- mean(
+  exp(predict(rlm, newdata = dados_mulher_ajustado)) * fator_retransformacao_rlm
+)
+media_ajustada_homem <- mean(
+  exp(predict(rlm, newdata = dados_homem_ajustado)) * fator_retransformacao_rlm
+)
+
+resumo_agressor <- data.frame(
+  Grupo = c("Agressora mulher", "Agressor homem"),
+  `Média observada (reais)` = c(
+    mean(dados_modelos$valor_indenizacao_jul2026[dados_modelos$agressor_homem == 0]),
+    mean(dados_modelos$valor_indenizacao_jul2026[dados_modelos$agressor_homem == 1])
+  ),
+  `Média prevista ajustada (reais)` = c(
+    media_ajustada_mulher,
+    media_ajustada_homem
+  ),
+  check.names = FALSE
+)
+
+kable(
+  resumo_agressor,
+  digits = 2,
+  caption = "Médias observadas e médias previstas ajustadas segundo o perfil do agressor"
+)
+
+grafico_binario <- resumo_agressor |>
+  mutate(Grupo = factor(Grupo, levels = c("Agressora mulher", "Agressor homem")))
+
+ggplot(grafico_binario, aes(x = Grupo, y = `Média prevista ajustada (reais)`, color = Grupo)) +
+  geom_point(size = 4) +
+  geom_text(
+    aes(label = sprintf("R$ %.2f", `Média prevista ajustada (reais)`)),
+    vjust = -1,
+    show.legend = FALSE
+  ) +
+  scale_color_manual(values = c("Agressora mulher" = cor_verde, "Agressor homem" = cor_azul)) +
+  labs(x = NULL, y = "Média prevista ajustada (R$)") +
+  expand_limits(y = max(grafico_binario$`Média prevista ajustada (reais)`) * 1.18) +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), legend.position = "none")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-26
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Uma variável binária no modelo multivariado {#modelos-lineares-rev-91}
+
+- O fator de retrans­formação corrige a passagem da escala logarítmica para reais.
+- Sem essa correção, a exponencial da previsão no log representa um valor típico retrans­formado, mas não a média aritmética condicional da indenização.
+
+## Como foi calculada a média prevista ajustada? {#modelos-lineares-rev-92}
+
+- Para obter o valor referente à agressora mulher, definimos `agressor_homem = 0` nos `r nrow(dados_modelos)` casos. Em cada observação, mantivemos o número de provas, o tribunal e a participação da plataforma originalmente registrados. O modelo produziu, assim, um valor predito para cada caso como se a agressora fosse mulher. A média dessas previsões, após a correção de retrans­formação, foi R$ `r formatC(media_ajustada_mulher, format = "f", digits = 2, big.mark = ".", decimal.mark = ",")`.
+
+## Como foi calculada a média prevista ajustada? {#modelos-lineares-rev-93}
+
+- O coeficiente estimado para agressor homem foi `r formatC(coef(rlm)[["agressor_homem"]], format = "f", digits = 4, decimal.mark = ",")`. No modelo log–nível, esse coeficiente corresponde à razão `r formatC(exp(coef(rlm)[["agressor_homem"]]), format = "f", digits = 4, decimal.mark = ",")`, isto é, a uma diferença de `r formatC(100 * (exp(coef(rlm)[["agressor_homem"]]) - 1), format = "f", digits = 2, decimal.mark = ",")`%. Como o modelo não contém interação com o perfil do agressor, essa razão é constante para todas as combinações das demais variáveis.
+
+## Como foi calculada a média prevista ajustada? {#modelos-lineares-rev-94}
+
+- O valor médio previsto ajustado para agressor homem é R$ `r formatC(media_ajustada_homem, format = "f", digits = 2, big.mark = ".", decimal.mark = ",")`.
+- Portanto, apenas o perfil do agressor foi alterado.
+- As demais características permaneceram com a distribuição observada no banco. O valor apresentado para cada grupo é uma média de previsões ajustadas, e não o intercepto $\widehat\beta_0$ isoladamente.
+
+## Categorias múltiplas: os tribunais {#modelos-lineares-rev-95}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Tribunal é uma variável categórica nominal, e não uma variável ordinal.
+- As categorias foram agrupadas em Tribunal A, Tribunal B e `Outros_Tribunais`, que reúne os tribunais C, D, E e F. `Outros_Tribunais` é a referência no mesmo modelo multivariado utilizado desde o início desta seção.
+
+```{r}
+#| label: modelos-lineares-chunk-27
+#| echo: false
+
+tabela_tribunais <- dados_modelos |>
+  count(tribunal_grupo, name = "Casos") |>
+  mutate(Percentual = 100 * Casos / sum(Casos))
+
+kable(
+  tabela_tribunais,
+  digits = 1,
+  col.names = c("Grupo do tribunal", "Casos", "Percentual"),
+  caption = "Distribuição dos casos com indenização positiva por grupo de tribunal"
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-27
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Categorias múltiplas: os tribunais {#modelos-lineares-rev-96}
+
+- Embora existam três categorias, o modelo multivariado com intercepto inclui somente duas variáveis indicadoras para os tribunais:
+- $$\log(Indenização_i)=\beta_0+\beta_1 AgressorHomem_i+\beta_2 NúmeroProvas_i+\delta_1 TribunalA_i+\delta_2 TribunalB_i+\gamma PlataformaParte_i+u_i.$$
+- Quando `TribunalA = 0` e `TribunalB = 0`, a observação pertence a `Outros_Tribunais`.
+- Incluir simultaneamente as três indicadoras e o intercepto produziria colinearidade perfeita.
+- Os coeficientes dos tribunais são, portanto, interpretados mantendo constantes o perfil do agressor, o número de provas e a participação da plataforma.
+
+## Qualidade do ajuste do primeiro modelo {#modelos-lineares-rev-97}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Depois de interpretar os coeficientes e compreender como as categorias foram codificadas, examinamos a qualidade do ajuste do modelo multivariado que estamos utilizando. O $R^2$ informa a proporção da variação observada no logaritmo da indenização que é reproduzida pelo conjunto formado pelo perfil do agressor, pelo número de provas, pelos grupos de tribunal e pela participação da plataforma.
+
+```{r}
+#| label: modelos-lineares-chunk-28
+#| echo: false
+
+tabela_ajuste <- data.frame(
+  Modelo = "Agressor, provas, tribunais e plataforma",
+  `R²` = summary(rlm)$r.squared,
+  `R² ajustado` = summary(rlm)$adj.r.squared,
+  Observações = nobs(rlm),
+  check.names = FALSE
+)
+
+kable(
+  tabela_ajuste,
+  digits = 4,
+  caption = "Qualidade do ajuste do modelo multivariado"
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-28
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Qualidade do ajuste do primeiro modelo {#modelos-lineares-rev-98}
+
+- Por isso, os softwares geralmente reportam outra estatística de ajuste, o R-quadrado ajustado, $\bar{R}^2$:
+- $$\bar{R}^2 = 1 - \frac{(1 - R^2)(n - 1)}{n - k - 1}$$
+- O $\bar{R}^2$ impõe uma penalidade à inclusão de variáveis explicativas.
+- Um $R^2$ baixo não constitui, isoladamente, evidência contra o modelo.
+- Em Ciências Sociais, parte importante da variabilidade frequentemente permanece associada a fatores não observados. A avaliação deve considerar a pergunta, a especificação, os resíduos, a precisão das estimativas e os limites do banco.
+
+## Segundo modelo: interação entre os perfis da vítima e do agressor {#modelos-lineares-rev-99}
+
+- O primeiro modelo supõe que a diferença associada ao perfil do agressor seja a mesma para vítimas homens e mulheres.
+- Agora estimaremos um segundo modelo para verificar se essa associação varia conforme o perfil da vítima. O número de provas, os grupos de tribunal e a participação da plataforma permanecerão como controles.
+
+## Interação entre variáveis binárias {#modelos-lineares-rev-100}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Uma interação permite que a associação de uma variável com o resultado dependa do valor de outra variável.
+- Como `dados_modelos` já contém somente os casos nos quais vítima e agressor foram classificados como homem ou mulher, podemos representar as quatro combinações usando duas variáveis binárias.
+
+- O modelo será:
+
+- $$\log(Indenização_i) = \beta_0 + \beta_1 AgressorHomem_i + \beta_2 VitimaHomem_i + \beta_3(AgressorHomem_i \times VitimaHomem_i) + \beta_4 NúmeroProvas_i + \delta_1 TribunalA_i + \delta_2 TribunalB_i + \gamma PlataformaParte_i + u_i.$$
+
+```{r}
+#| label: modelos-lineares-chunk-29
+#| echo: false
+
+modelo_interacao_genero <- lm(
+  log(valor_indenizacao_jul2026) ~
+    agressor_homem * vitima_homem + numero_provas + tribunal_grupo + plataforma_sim,
+  data = dados_modelos
+)
+
+summary(modelo_interacao_genero)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-29
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Interação entre variáveis binárias {#modelos-lineares-rev-101}
+
+- A interpretação exige somar os coeficientes correspondentes a cada combinação. A tabela apresenta a parcela formada exclusivamente pelos perfis da vítima e do agressor:
+
+## Interação entre variáveis binárias {#modelos-lineares-rev-102}
+
+| Perfil da vítima | Perfil do agressor | Expressão do modelo |
+|---|---|---|
+| Mulher | Mulher | $\beta_0$ |
+| Mulher | Homem | $\beta_0 + \beta_1$ |
+| Homem | Mulher | $\beta_0 + \beta_2$ |
+| Homem | Homem | $\beta_0 + \beta_1 + \beta_2 + \beta_3$ |
+
+## Interação entre variáveis binárias {#modelos-lineares-rev-103}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Os coeficientes do número de provas, dos tribunais e da plataforma continuam fazendo parte do modelo, mas não alteram a composição algébrica da interação. Para calcular médias monetárias ajustadas, aplicaremos a mesma padronização utilizada anteriormente: em cada combinação, conservamos para os `r nrow(dados_modelos)` casos os valores observados dos controles, alteramos apenas os perfis da vítima e do agressor e calculamos a média das previsões. Desse modo, não precisamos escolher arbitrariamente um número de provas ou uma categoria de tribunal.
+
+```{r}
+#| label: modelos-lineares-chunk-30
+#| echo: false
+
+fator_retransformacao_interacao <- mean(exp(residuals(modelo_interacao_genero)))
+
+combinacoes_genero <- expand.grid(
+  agressor_homem = c(0, 1),
+  vitima_homem = c(0, 1)
+)
+
+media_padronizada_genero <- function(agressor, vitima) {
+  novos_dados <- dados_modelos
+  novos_dados$agressor_homem <- agressor
+  novos_dados$vitima_homem <- vitima
+
+  mean(
+    exp(predict(modelo_interacao_genero, newdata = novos_dados)) *
+      fator_retransformacao_interacao
+  )
+}
+
+contagens_genero <- dados_modelos |>
+  count(agressor_homem, vitima_homem, name = "Casos")
+
+tabela_combinacoes <- combinacoes_genero |>
+  left_join(contagens_genero, by = c("agressor_homem", "vitima_homem")) |>
+  mutate(
+    `Perfil da vítima` = if_else(vitima_homem == 1, "Homem", "Mulher"),
+    `Perfil do agressor` = if_else(agressor_homem == 1, "Homem", "Mulher"),
+    Expressão = case_when(
+      vitima_homem == 0 & agressor_homem == 0 ~ "β₀",
+      vitima_homem == 0 & agressor_homem == 1 ~ "β₀ + β₁",
+      vitima_homem == 1 & agressor_homem == 0 ~ "β₀ + β₂",
+      TRUE ~ "β₀ + β₁ + β₂ + β₃"
+    ),
+    `Média prevista ajustada (R$)` = mapply(
+      media_padronizada_genero,
+      agressor_homem,
+      vitima_homem
+    )
+  ) |>
+  select(
+    `Perfil da vítima`, `Perfil do agressor`, Casos, Expressão,
+    `Média prevista ajustada (R$)`
+  ) |>
+  mutate(
+    `Perfil da vítima` = factor(`Perfil da vítima`, levels = c("Mulher", "Homem")),
+    `Perfil do agressor` = factor(`Perfil do agressor`, levels = c("Mulher", "Homem"))
+  )
+
+kable(
+  tabela_combinacoes,
+  digits = 2,
+  caption = "Combinações dos coeficientes e médias previstas ajustadas para os quatro perfis"
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-30
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Interação entre variáveis binárias {#modelos-lineares-rev-104}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Interação entre variáveis binárias:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-lineares-chunk-31
+#| echo: false
+#| fig-cap: "Médias previstas ajustadas segundo os perfis da vítima e do agressor"
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(
+  tabela_combinacoes,
+  aes(
+    x = `Perfil da vítima`,
+    y = `Média prevista ajustada (R$)`,
+    color = `Perfil do agressor`,
+    group = `Perfil do agressor`
+  )
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  geom_text(
+    aes(label = sprintf("R$ %.2f", `Média prevista ajustada (R$)`)),
+    vjust = -0.8,
+    show.legend = FALSE
+  ) +
+  scale_color_manual(values = c("Mulher" = cor_verde, "Homem" = cor_azul)) +
+  labs(x = "Perfil da vítima", y = "Média prevista ajustada (R$)", color = "Agressor") +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), legend.position = "top")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-31
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Categorias com poucas observações {#modelos-lineares-rev-105}
+
+- Há somente 16 casos com vítima homem e agressora mulher e sete casos com vítima homem e agressor homem. A interação é útil para ensinar a construção do modelo, mas as estimativas dessas combinações possuem incerteza elevada e não sustentam conclusões substantivas gerais.
+
+## Qualidade do ajuste do segundo modelo {#modelos-lineares-rev-106}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Por fim, comparamos o modelo múltiplo sem interação ao segundo modelo, que acrescenta o perfil da vítima e o termo de interação.
+- Como os dois utilizam a mesma amostra, podemos observar se a ampliação produz ganho de ajuste.
+
+```{r}
+#| label: modelos-lineares-chunk-32
+#| echo: false
+tabela_ajuste_interacao <- data.frame(
+  Modelo = c("Múltiplo sem interação", "Com interação vítima × agressor"),
+  `R²` = c(
+    summary(rlm)$r.squared,
+    summary(modelo_interacao_genero)$r.squared
+  ),
+  `R² ajustado` = c(
+    summary(rlm)$adj.r.squared,
+    summary(modelo_interacao_genero)$adj.r.squared
+  ),
+  Observações = c(nobs(rlm), nobs(modelo_interacao_genero)),
+  check.names = FALSE
+)
+
+kable(
+  tabela_ajuste_interacao,
+  digits = 4,
+  caption = "Comparação do ajuste antes e depois da interação"
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-32
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Diagnóstico do modelo {#modelos-lineares-rev-107}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Os coeficientes não devem ser analisados isoladamente.
+- Os resíduos permitem examinar se o modelo deixa padrões sistemáticos sem representar e se algumas observações exercem influência desproporcional.
+
+```{r}
+#| label: modelos-lineares-chunk-33
+#| echo: false
+#| fig-cap: "Resíduos e valores ajustados do modelo múltiplo"
+#| fig-width: 8
+#| fig-height: 5
+
+diagnostico <- data.frame(
+  ajustado = fitted(modelo_interacao_genero),
+  residuo = residuals(modelo_interacao_genero)
+)
+
+ggplot(diagnostico, aes(x = ajustado, y = residuo)) +
+  geom_point(alpha = 0.45, color = cor_azul) +
+  geom_smooth(method = "loess", se = FALSE, color = cor_marrom, linewidth = 1) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = cor_cinza) +
+  labs(x = "Valor ajustado no logaritmo", y = "Resíduo") +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank())
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-33
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Diagnóstico do modelo {#modelos-lineares-rev-108}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Diagnóstico do modelo:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-lineares-chunk-34
+#| echo: false
+#| fig-cap: "Gráfico quantil–quantil dos resíduos"
+#| fig-width: 7
+#| fig-height: 5
+
+ggplot(diagnostico, aes(sample = residuo)) +
+  stat_qq(color = cor_azul, alpha = 0.55) +
+  stat_qq_line(color = cor_marrom, linewidth = 1) +
+  labs(x = "Quantis teóricos", y = "Quantis observados") +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank())
+```
+
+
+- Os gráficos não constituem um teste automático de validade.
+- Eles ajudam a identificar padrões que exigem revisão da especificação, transformação das variáveis ou investigação de observações particulares.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-34
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Formatando resultados para apresentação {#modelos-lineares-rev-110}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Durante a análise, a saída de `summary()` é importante porque mostra diretamente o que o R calcula.
+- Em um artigo ou relatório, porém, é comum reunir diferentes modelos em uma única tabela. O pacote `stargazer` organiza coeficientes, erros-padrão e estatísticas de ajuste em um formato próximo ao utilizado em trabalhos acadêmicos.
+
+```{r}
+#| label: modelos-lineares-chunk-35
+#| echo: false
+#| results: asis
+
+stargazer::stargazer(
+  modelo_nivel,
+  modelo_log,
+  rlm,
+  modelo_interacao_genero,
+  type = "html",
+  title = "Modelos para o valor da indenização",
+  column.labels = c("Nível", "Log–nível", "Múltiplo", "Interação"),
+  dep.var.caption = "",
+  dep.var.labels.include = FALSE,
+  order = c(
+    "agressor_homem",
+    "numero_provas",
+    "vitima_homem",
+    "tribunal_grupoTribunal A",
+    "tribunal_grupoTribunal B",
+    "plataforma_sim",
+    "agressor_homem:vitima_homem"
+  ),
+  covariate.labels = c(
+    "Agressor homem",
+    "Número de provas",
+    "Vítima homem",
+    "Tribunal A",
+    "Tribunal B",
+    "Plataforma faz parte",
+    "Agressor homem × vítima homem"
+  ),
+  digits = 3,
+  single.row = FALSE,
+  notes = "Erros-padrão entre parênteses.",
+  notes.append = FALSE,
+  header = FALSE
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-lineares-chunk-35
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Formatando resultados para apresentação {#modelos-lineares-rev-111}
+
+- Essa tabela é uma forma de comunicação dos resultados.
+- Ela não substitui a leitura da saída original nem a interpretação substantiva de cada coeficiente. A primeira coluna utiliza a indenização em reais, enquanto as três colunas seguintes utilizam seu logaritmo; essa diferença de escala deve ser informada ao leitor.
+
+## Síntese {#modelos-lineares-rev-112}
+
+- O capítulo partiu da regressão linear simples e mostrou como os mínimos quadrados relacionam valores observados, valores ajustados e resíduos. A aplicação evidenciou que mudanças de unidade alteram a escala dos coeficientes, mas não a evidência estatística; que as formas nível–nível, nível–log, log–nível e log–log exigem interpretações distintas; e que a regressão múltipla permite incluir variáveis categóricas e interações.
+
+## Síntese {#modelos-lineares-rev-113}
+
+- Todas as aplicações utilizaram os mesmos `r nrow(dados_modelos)` casos com indenização positiva, perfis de vítima e agressor classificados como homem ou mulher e informação sobre os tipos de prova. Em todos os casos, as estimativas representam associações na base sintética analisada, e não efeitos causais.

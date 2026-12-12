@@ -868,5 +868,9 @@ Este capítulo apresentou os fundamentos utilizados para organizar o raciocínio
 
 Em seguida, introduzimos a lógica dos testes de hipótese, as hipóteses nula e alternativa, os erros tipo I e II, o nível de significância e as regiões de decisão. A comparação entre duas médias encerra o percurso conceitual e prepara a aplicação dessas ferramentas ao banco de dados jurídicos no capítulo seguinte.
 
+## Slides do capítulo
+
+[Ver os slides](../slides/descricao-fenomeno/introducao-estatistica/index.html){.btn .btn-primary target="_blank"}
+
 
 

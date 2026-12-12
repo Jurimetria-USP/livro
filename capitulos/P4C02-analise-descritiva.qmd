@@ -1824,3 +1824,7 @@ As associações também não devem ser interpretadas como efeitos causais. Sufi
 O capítulo apresentou medidas de posição, variabilidade, distribuições, variáveis categóricas, associações e comparação de médias. Para as indenizações, distinguimos a existência de valor positivo de sua magnitude. Para os tipos de prova, utilizamos percentuais por acórdão e preservamos a múltipla resposta. Para as relações categóricas, combinamos tabelas de contingência, percentuais condicionais, qui-quadrado e V de Cramér. Na comparação entre dois grupos, aplicamos o teste t de Student e o teste de Welch, explicitando as diferentes hipóteses sobre as variâncias.
 
 Essas ferramentas organizam os padrões observados e indicam questões para análises posteriores. Elas não substituem a interpretação jurídica nem autorizam, isoladamente, conclusões causais.
+
+## Slides do capítulo
+
+[Ver os slides](../slides/descricao-fenomeno/analise-descritiva/index.html){.btn .btn-primary target="_blank"}

@@ -294,3 +294,7 @@ A lei, por mais neutra que pareça, tende a reproduzir o mundo que a produz.
 Os dois argumentos impõem cuidados importantes à pesquisa jurimétrica. Primeiro, os processos julgados são selecionados: muitos conflitos são encerrados por acordo, desistência ou outras formas de composição antes da decisão. Segundo, os atores que permanecem no sistema possuem recursos, experiências e capacidades estratégicas desiguais.
 
 Assim, os padrões encontrados nos dados judiciais precisam ser interpretados à luz tanto do mecanismo que determina quais disputas chegam ao julgamento quanto das diferenças entre litigantes ocasionais e participantes habituais. As decisões observadas revelam aspectos importantes do funcionamento do sistema de justiça, mas não podem ser tratadas automaticamente como retrato neutro de todos os conflitos ou de todas as partes.
+
+## Slides do capítulo
+
+[Ver os slides — Seleção dos litígios e desigualdades no sistema de justiça](../slides/fundamentos/litigios-desigualdades/index.html){.btn .btn-primary target="_blank"}

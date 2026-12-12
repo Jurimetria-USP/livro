@@ -1113,3 +1113,7 @@ O capítulo "Modelos para o tempo do processo", na Parte V, retoma a mesma base 
 - Royston, P.; Parmar, M. K. B. Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome. *BMC Medical Research Methodology*, v. 13, 152, 2013. <https://doi.org/10.1186/1471-2288-13-152>
 - Sun, J. *The statistical analysis of interval-censored failure time data*. New York: Springer, 2006.
 - Uno, H. et al. Moving beyond the hazard ratio in quantifying the between-group difference in survival analysis. *Journal of Clinical Oncology*, v. 32, n. 22, p. 2380-2385, 2014. <https://doi.org/10.1200/JCO.2014.55.2208>
+
+## Slides do capítulo
+
+[Ver os slides](../slides/descricao-fenomeno/analise-sobrevivencia/index.html){.btn .btn-primary target="_blank"}

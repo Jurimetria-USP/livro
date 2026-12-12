@@ -624,3 +624,7 @@ Com características dos processos, há três caminhos corretos: o modelo de des
 - Van Calster, B.; McLernon, D. J.; van Smeden, M.; Wynants, L.; Steyerberg, E. W. Calibration: the Achilles heel of predictive analytics. *BMC Medicine*, v. 17, 230, 2019. <https://doi.org/10.1186/s12916-019-1466-7>
 - Van Houwelingen, J. C.; Le Cessie, S. Predictive value of statistical models. *Statistics in Medicine*, v. 9, n. 11, p. 1303-1325, 1990. <https://doi.org/10.1002/sim.4780091109>
 - Vock, D. M. et al. Adapting machine learning techniques to censored time-to-event health record data: a general-purpose approach using inverse probability of censoring weighting. *Journal of Biomedical Informatics*, v. 61, p. 119-131, 2016. <https://doi.org/10.1016/j.jbi.2016.03.009>
+
+## Slides do capítulo
+
+[Ver os slides](../slides/explicacao-fenomeno/previsao-desfecho/index.html){.btn .btn-primary target="_blank"}

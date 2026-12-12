@@ -1,295 +1,677 @@
 ---
-title: "Ambiente computacional, R e Python"
+title: "R e Python: linguagens do ambiente de pesquisa"
 subtitle: "Ferramentas e linguagens para a pesquisa jurimétrica"
-author:
-  - Alexandre Nicolella
-  - José de Jesus Filho
-format: revealjs
+date: last-modified
+include-in-header:
+  text: |
+    <style>
+    .reveal .slides table { font-size: calc(1em - 1pt); }
+    .reveal .slides .resultado-projecao table { font-size: calc(.68em - 1pt); }
+    </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
 ---
 
-## O percurso da Parte II
 
-Nesta parte, construiremos um ambiente no qual os dados, os códigos, os documentos e o histórico da pesquisa permanecem relacionados.
+# R e Python: linguagens do ambiente de pesquisa {.secao background-color="#4B6382"}
 
-1. R e Python: linguagens
-2. Positron e Quarto: trabalho e documentos
-3. Git e GitHub: versões e colaboração
-4. Codex e Claude Code: apoio supervisionado
-5. Exemplo integrado: criação de um projeto jurídico
+## Introdução {#r-python-21}
 
-## Uma pesquisa é um projeto
+- R e Python são linguagens de programação que podem participar de diferentes etapas da pesquisa jurimétrica.
+- Elas permitem registrar procedimentos em código, executar operações de forma consistente e repetir o trabalho quando os documentos, os dados ou as decisões metodológicas são atualizados.
 
-A pesquisa jurimétrica articula:
+- As duas linguagens não exercem necessariamente a mesma função.
 
-- uma pergunta jurídica;
-- documentos e dados;
-- procedimentos de coleta e tratamento;
-- códigos e resultados;
-- interpretações e decisões metodológicas.
+## Introdução {#r-python-22}
 
-As ferramentas registram e executam esse percurso. Elas não formulam a pergunta nem validam os resultados.
+- R foi desenvolvido como uma linguagem e um ambiente para computação estatística e produção de gráficos.
 
-## O ecossistema de trabalho
+- Python é uma linguagem de uso geral, utilizada em tarefas que incluem automação, coleta, processamento de textos e análise de dados.
 
-![Ecossistema integrado da pesquisa jurimétrica](../../../figuras/ecossistema-integrado-v2.png){fig-align="center" width="92%"}
+- Em um mesmo projeto, cada linguagem pode ser empregada nas tarefas para as quais oferece recursos adequados.
 
-## Funções dos componentes
+## Introdução {#r-python-23}
 
-| Componente | Função |
-|---|---|
-| R | organizar, transformar, analisar e representar dados |
-| Python | apoiar coleta, extração, automação e análise |
-| Positron | reunir edição, execução, terminal, arquivos e resultados |
-| Quarto | combinar texto, código e resultados |
-| Git e GitHub | registrar versões e apoiar a colaboração |
-| Agentes | auxiliar em tarefas delimitadas pelos pesquisadores |
+- Este capítulo apresenta as duas linguagens, orienta sua instalação no Windows e mostra como verificar seu funcionamento. O objetivo ainda não é ensinar programação.
+- Antes de escrever análises, precisamos confirmar que o sistema consegue executar cada linguagem.
 
-## O livro como exemplo
+## Introdução {#r-python-24}
 
-O Livro de Jurimetria integra capítulos, imagens, dados, códigos e referências em uma estrutura comum.
+**Objetivos do capítulo**
 
-- O Quarto converte os arquivos-fonte em páginas.
-- R e Python executam procedimentos.
-- O Positron reúne os componentes do projeto.
-- Git e GitHub registram versões e colaboração.
-- Os agentes auxiliam sob supervisão dos autores.
+- Ao final deste capítulo, você deverá ser capaz de:
 
-## Objetivos desta aula
+- explicar as funções gerais de R e Python na pesquisa jurimétrica;
 
-Ao final, você deverá ser capaz de:
+- compreender por que as duas linguagens podem coexistir no mesmo projeto;
 
-- explicar as funções gerais de R e Python;
-- compreender por que as duas linguagens podem coexistir;
-- instalar as duas linguagens no Windows;
+- instalar R e Python no Windows a partir das fontes oficiais;
+
 - identificar as versões instaladas;
-- executar um teste mínimo em cada linguagem.
 
-## Linguagens registram procedimentos
+- realizar um teste mínimo em cada linguagem.
 
-Uma linguagem permite expressar instruções que o computador executará.
+## Duas linguagens no mesmo ambiente {#r-python-25}
 
-O código pode importar dados, transformar variáveis, extrair informações, produzir tabelas ou estimar modelos. Como as instruções ficam registradas, outras pessoas podem examiná-las e executá-las novamente.
+- Uma linguagem de programação estabelece regras para expressar instruções que serão executadas pelo computador. O código pode importar dados, transformar variáveis, extrair informações, produzir tabelas ou estimar modelos.
+- Como essas instruções ficam registradas em arquivos, elas podem ser examinadas e executadas novamente.
 
-## Duas linguagens no mesmo projeto
+## Duas linguagens no mesmo ambiente {#r-python-27}
 
-| Linguagem | Ênfase | Exemplos |
-|---|---|---|
-| R | estatística e dados | transformar bases, produzir gráficos e estimar modelos |
-| Python | automação e uso geral | coletar documentos, processar textos e automatizar tarefas |
+- Essa distinção é apenas uma orientação. R também pode automatizar tarefas e processar textos; Python também possui bibliotecas estatísticas e gráficas. A escolha depende do problema, das bibliotecas disponíveis, do conhecimento da equipe e da forma como o projeto será mantido.
 
-A divisão depende do problema, das bibliotecas disponíveis, do conhecimento da equipe e da manutenção do projeto.
+- R e Python possuem comunidades, bibliotecas e formas de organização próprias. A utilização conjunta não exige que uma mesma tarefa seja repetida nas duas linguagens. A divisão deve responder às necessidades da pesquisa e permanecer clara para quem examina o projeto.
 
-## R: linguagem para dados e estatística {.secao background-color="#071739"}
+| Linguagem | Ênfase no ambiente de pesquisa | Exemplos de utilização |
+|------------------------|------------------------|------------------------|
+| R | estatística, organização, análise e visualização de dados | transformar bases, produzir gráficos, estimar modelos e elaborar resultados |
+| Python | automação, processamento de arquivos e uso geral | coletar documentos, extrair informações, processar textos e automatizar tarefas |
 
-## O que é o R?
+# R: linguagem para dados e estatística {.secao background-color="#4B6382"}
 
-R é uma linguagem e um ambiente para:
+## O que é o R? {#r-python-29}
 
-- computação estatística;
-- análise de dados;
-- produção de gráficos;
-- construção de procedimentos reproduzíveis.
+- R é uma linguagem e um ambiente para computação estatística, análise de dados e produção de gráficos.
 
-É um software livre e pode ser ampliado por pacotes.
+- É um software livre, disponível para Windows, macOS e diferentes sistemas baseados em Unix.
 
-## R na pesquisa jurimétrica
+- Sua funcionalidade pode ser ampliada por meio de pacotes.
 
-R pode ser utilizado para:
+- Essas características constam da apresentação oficial do [Projeto R](https://www.r-project.org/about.html).
 
-- organizar informações extraídas de documentos jurídicos;
-- verificar e transformar bases de dados;
-- produzir tabelas, gráficos e mapas;
-- descrever fenômenos jurídicos e sociais;
-- estimar modelos estatísticos.
+## O que é o R? {#r-python-31}
 
-## R básico e pacotes
+- Na pesquisa jurimétrica, R pode ser utilizado para organizar informações extraídas de processos, decisões e outros documentos jurídicos; verificar e transformar bases de dados; produzir tabelas, gráficos e mapas; descrever fenômenos jurídicos e sociais; e estimar modelos estatísticos.
 
-A instalação contém funções básicas. Os pacotes acrescentam funções e documentação para tarefas específicas.
+- O trabalho é registrado em comandos, e não apenas em operações realizadas por meio de menus.
+- Isso exige aprendizagem inicial, mas preserva a sequência das operações, facilita correções e permite repetir o procedimento quando a base é atualizada.
+
+## R básico e pacotes {#r-python-32}
+
+- A instalação do R contém funções para criar objetos, realizar cálculos, ler dados e executar análises.
+- Outras funcionalidades são distribuídas em **pacotes**.
+- Um pacote reúne funções, documentação e, em alguns casos, bases destinadas a determinado conjunto de tarefas.
+
+## R básico e pacotes {#r-python-33}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Instalar e carregar são operações diferentes. `install.packages()` transfere o pacote para o computador e normalmente é utilizado uma vez para cada instalação do R. `library()` disponibiliza o pacote na sessão atual e precisa ser executado novamente em sessões posteriores.
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
 
 ```r
-# Executado normalmente uma vez
+# Instalação do pacote no computador
 install.packages("dplyr")
 
-# Executado em cada nova sessão
+# Carregamento na sessão atual
 library(dplyr)
 ```
+:::
+::::
+:::::
 
-Instalar transfere o pacote para o computador. Carregar disponibiliza suas funções na sessão atual.
+## R básico e pacotes {#r-python-34}
 
-## Instalação do R no Windows
+- Não precisamos instalar todos os pacotes no início.
+- Eles serão acrescentados conforme as tarefas da pesquisa exigirem.
 
-1. Acesse [R for Windows](https://cran.r-project.org/bin/windows/base/).
-2. Baixe a versão estável.
-3. Execute o instalador.
-4. Mantenha as opções sugeridas, salvo orientação institucional.
-5. Conclua a instalação.
-6. Reabra programas e terminais que já estavam em execução.
+## Instalação do R no Windows {#r-python-35}
 
-## Página oficial do R
+- O instalador oficial está disponível na página [R for Windows](https://cran.r-project.org/bin/windows/base/), mantida pela rede CRAN. A página apresenta a versão estável atual e informa os requisitos do sistema.
 
-![Página oficial do CRAN para download do R](../../../figuras/parte-02-ambiente-trabalho/r_download_page.png){fig-align="center" width="92%"}
+- Para realizar a instalação:
 
-## Quem já possui R
+1.  acesse a página oficial;
 
-Verifique primeiro a versão ativa:
+2.  selecione o link de download da versão estável para Windows;
+
+3.  execute o arquivo baixado;
+
+4.  selecione o idioma do instalador;
+
+## Instalação do R no Windows {#r-python-36}
+
+::::: {.columns}
+::: {.column width="54%"}
+5.  mantenha o diretório e os componentes sugeridos, salvo se houver uma orientação institucional diferente;
+
+6.  conclua o procedimento;
+
+7.  feche e reabra terminais e programas que já estavam em execução.
+
+- O número da versão e algumas telas podem mudar. O procedimento deve ser realizado sempre a partir da página oficial, sem procurar instaladores em sites de terceiros.
+:::
+
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('r-python-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/r_download_page.png" alt="Página oficial do CRAN para download da versão estável do R para Windows." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
+
+## Atualização de uma instalação existente {#r-python-37}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Quem já possui R deve começar verificando a versão instalada:
+
+- Compare o resultado com a versão estável indicada na página [R for Windows](https://cran.r-project.org/bin/windows/base/). Se houver uma versão mais recente, a atualização pode ser testada sem remover imediatamente a versão anterior:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
 
 ```r
 R.version.string
 ```
+:::
+::::
+:::::
 
-Compare o resultado com a versão estável indicada pelo CRAN. Mantenha temporariamente a versão anterior até confirmar o funcionamento dos pacotes necessários.
 
-## A biblioteca ativa
+1.  feche R e outros programas que estejam utilizando a linguagem;
+
+## Atualização de uma instalação existente {#r-python-38}
+
+2.  baixe o instalador atual na página oficial;
+
+3.  execute a instalação normalmente, mantendo temporariamente a versão anterior;
+
+4.  abra a versão nova de R pelo menu Iniciar;
+
+5.  no console, execute `R.version.string` para confirmar a versão em uso;
+
+6.  verifique a biblioteca ativa e teste o carregamento de um pacote já utilizado;
+
+## Atualização de uma instalação existente {#r-python-39}
+
+::::: {.columns}
+::: {.column width="64%"}
+7.  remova a versão anterior somente depois de confirmar que R e os pacotes necessários funcionam com a versão nova.
+
+- Para verificar a biblioteca que está sendo utilizada, execute no console:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
 
 ```r
 .libPaths()
 ```
+:::
+::::
+:::::
 
-O comando mostra as pastas nas quais R procura os pacotes.
+## Atualização de uma instalação existente {#r-python-40}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Em seguida, verifique se um pacote já conhecido está disponível. Como `dplyr` foi utilizado anteriormente para explicar a diferença entre instalar e carregar um pacote, ele pode servir para esse teste:
+
+- Se o resultado for `TRUE`, carregue o pacote e consulte sua versão:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
 
 ```r
 "dplyr" %in% rownames(installed.packages())
 ```
+:::
+::::
+:::::
 
-O resultado `TRUE` indica que o pacote está disponível em alguma biblioteca ativa.
-
-## Biblioteca pessoal no Windows
-
-O Windows protege a biblioteca localizada em `Program Files`. Se R perguntar se deve utilizar uma biblioteca pessoal, responda **Sim**.
-
-Os pacotes serão instalados na pasta do usuário, sem necessidade de executar R como administrador.
-
-## Pacotes de uma versão anterior
-
-Na versão anterior, registre os pacotes adicionais:
 
 ```r
-pacotes <- as.data.frame(installed.packages())
-meus_pacotes <- pacotes$Package[is.na(pacotes$Priority)]
-writeLines(sort(unique(meus_pacotes)),
-           file.path(path.expand("~"),
-                     "pacotes-versao-anterior.txt"))
+library(dplyr)
+packageVersion("dplyr")
 ```
 
-## Reinstalação na versão nova
+## Atualização de uma instalação existente {#r-python-41}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Se o pacote for carregado sem erro, a versão nova de R está acessando essa biblioteca normalmente. Se o resultado for `FALSE`, isso não significa que a instalação de R falhou. Significa apenas que `dplyr` não está disponível na biblioteca ativa. Nesse caso, instale o pacote somente se ele for necessário:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
 
 ```r
-arquivo <- file.path(path.expand("~"),
-                     "pacotes-versao-anterior.txt")
+install.packages("dplyr")
+```
+:::
+::::
+:::::
 
-meus_pacotes <- readLines(arquivo)
+## Atualização de uma instalação existente {#r-python-42}
+
+- A atualização de R e a atualização dos pacotes são operações diferentes. Não copie indiscriminadamente a biblioteca da versão anterior e não atualize todos os pacotes como etapa automática.
+- Primeiro verifique a versão, a biblioteca ativa e os pacotes efetivamente necessários.
+
+## Reinstalação dos pacotes da versão anterior {#r-python-43}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Quando a versão nova não apresenta os pacotes utilizados anteriormente, podemos criar uma lista na instalação antiga e reinstalá-los a partir das fontes atuais.
+- Esse procedimento evita copiar arquivos compilados para outra versão de R.
+
+- Primeiro, abra a versão anterior de R pelo menu Iniciar.
+- Confirme que ela está ativa:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```r
+R.version.string
+```
+:::
+::::
+:::::
+
+## Reinstalação dos pacotes da versão anterior {#r-python-45}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Em seguida, identifique os pacotes adicionais instalados e grave seus nomes em um arquivo na pasta do usuário:
+
+- Reinstalação dos pacotes da versão anterior.
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```r
+pacotes_instalados <- as.data.frame(installed.packages())
+
+meus_pacotes <- pacotes_instalados$Package[
+  is.na(pacotes_instalados$Priority)
+]
+
+arquivo_pacotes <- file.path(
+  path.expand("~"),
+  "pacotes-versao-anterior.txt"
+)
+
+writeLines(
+  sort(unique(meus_pacotes)),
+  arquivo_pacotes
+)
+
+arquivo_pacotes
+```
+:::
+::::
+:::::
+
+## Reinstalação dos pacotes da versão anterior {#r-python-46}
+
+::::: {.columns}
+::: {.column width="64%"}
+- O último comando informa onde a lista foi salva.
+- Depois, feche a versão anterior e abra a versão nova de R.
+- Confirme novamente a versão:
+
+- Na versão nova, leia o arquivo, identifique os pacotes ausentes e instale as versões atualmente disponíveis:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```r
+R.version.string
+```
+:::
+::::
+:::::
+
+## Reinstalação dos pacotes da versão anterior {#r-python-47}
+
+::::: {.columns}
+::: {.column width="64%"}
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```r
+arquivo_pacotes <- file.path(
+  path.expand("~"),
+  "pacotes-versao-anterior.txt"
+)
+
+meus_pacotes <- readLines(arquivo_pacotes)
+pacotes_disponiveis <- rownames(installed.packages())
+
 pacotes_faltantes <- setdiff(
   meus_pacotes,
-  rownames(installed.packages())
+  pacotes_disponiveis
 )
 
 if (length(pacotes_faltantes) > 0) {
   install.packages(pacotes_faltantes)
 }
 ```
+:::
+::::
+:::::
 
-O procedimento instala versões atuais dos pacotes. Pacotes provenientes de outras fontes exigem seus procedimentos próprios.
+## Reinstalação dos pacotes da versão anterior {#r-python-48}
 
-## Verificação do R
+**Biblioteca pessoal no Windows**
+
+- Durante a instalação, R pode informar que a biblioteca localizada em `C:/Program Files/R/.../library` não permite gravação e perguntar se deve utilizar uma biblioteca pessoal. Essa mensagem é esperada, pois a pasta `Program Files` é protegida pelo Windows.
+
+## Reinstalação dos pacotes da versão anterior {#r-python-49}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Responda **Sim** para criar ou utilizar a biblioteca pessoal.
+- Os pacotes serão instalados em uma pasta pertencente ao usuário, sem necessidade de executar R como administrador.
+- Depois da instalação, os caminhos ativos podem ser conferidos com:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```r
+.libPaths()
+```
+:::
+::::
+:::::
+
+## Reinstalação dos pacotes da versão anterior {#r-python-50}
+
+- O primeiro caminho deverá apontar para a biblioteca pessoal da versão atual de R. A biblioteca do sistema continuará aparecendo entre os demais caminhos e fornecerá os pacotes que acompanham a instalação.
+
+- Esse procedimento reinstala os pacotes a partir do CRAN e utiliza versões compatíveis com a instalação nova de R.
+- Ao final, um pacote utilizado pela pesquisa pode ser testado:
+
+## Reinstalação dos pacotes da versão anterior {#r-python-51}
+
+::::: {.columns}
+::: {.column width="64%"}
+
+- Pacotes obtidos de outras fontes, como Bioconductor ou GitHub, podem não ser reinstalados por `install.packages()`.
+
+- Se algum nome for indicado como indisponível, identifique sua fonte original e utilize o respectivo procedimento de instalação.
+
+- Mantenha a versão anterior de R até confirmar que os pacotes necessários funcionam na versão nova.
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
+
+```r
+library(dplyr)
+packageVersion("dplyr")
+```
+:::
+::::
+:::::
+
+## Reinstalação dos pacotes da versão anterior {#r-python-52}
+
+**Mantenha as duas versões durante a verificação**
+
+- A coexistência temporária de duas versões permite retornar à configuração anterior se R ou algum pacote necessário não funcionar como esperado.
+- Depois dessa verificação, a instalação antiga poderá ser removida pelo Windows.
+
+## Verificação do R {#r-python-53}
+
+::::: {.columns}
+::: {.column width="54%"}
+- Abra o R pelo menu Iniciar.
+- No console, execute:
 
 ```r
 R.version.string
+```
 
+- O resultado informa a versão utilizada pela sessão.
+- Em seguida, execute um teste mínimo:
+
+```r
 mensagem <- "R está funcionando"
 print(mensagem)
 ```
+:::
 
-![Verificação da versão no console do R](../../../figuras/parte-02-ambiente-trabalho/r_version.png){fig-align="center" width="72%"}
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('r-python-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/r_version.png" alt="Verificação da versão instalada por meio do console do R." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
 
-## Quando R não é localizado
+## Quando o R não é localizado {#r-python-55}
 
-A instalação oficial não adiciona R ao `PATH` por padrão.
+- No Windows, a instalação oficial não adiciona R ao `PATH` por padrão. Por isso, R pode abrir normalmente pelo menu Iniciar e ainda assim não ser encontrado por outra ferramenta. Essa situação não significa necessariamente que a instalação falhou.
 
-R pode abrir normalmente pelo menu Iniciar e ainda não ser localizado por outra ferramenta. Nesse caso:
+- Somente nesse caso é útil abrir R e executar `R.home()`. O comando informa a pasta da instalação que está funcionando. Em seguida, feche e abra novamente o programa que não reconheceu R. No capítulo seguinte, mostraremos como selecionar essa instalação no Positron quando a detecção automática não funcionar.
 
-```r
-R.home()
-```
+## Quando o R não é localizado {#r-python-56}
 
-O comando informa a pasta da instalação ativa. A seleção dessa instalação no Positron será apresentada na próxima aula.
+**Uma versão antiga pode continuar registrada**
 
-## Python: linguagem de uso geral {.secao background-color="#071739"}
+- Depois de uma atualização, um programa pode continuar procurando uma versão anterior. Antes de reinstalar R, compare a versão mencionada na mensagem de erro com `R.version.string`. A indicação manual da pasta será necessária apenas se a detecção automática continuar falhando.
 
-## O que é Python?
+# Python: linguagem de uso geral {.secao background-color="#4B6382"}
 
-Python pode apoiar:
+## O que é Python? {#r-python-57}
 
-- coleta de arquivos;
-- comunicação com serviços;
-- extração de informações;
-- processamento de textos;
-- automação de tarefas;
-- análise de dados.
+- Python é uma linguagem de programação de uso geral.
+- Na pesquisa jurimétrica, pode apoiar a coleta de arquivos, a comunicação com serviços, a extração de informações, o processamento de textos, a automação de tarefas e a análise de dados.
 
-Na aula sobre Positron, utilizaremos o `uv` para registrar Python 3.14, administrar os pacotes e reconstruir o ambiente de cada projeto.
+- Sua funcionalidade também pode ser ampliada por pacotes.
 
-## Instalação do Python no Windows
+- Como projetos diferentes podem depender de versões distintas desses pacotes, é recomendável isolar as dependências de cada trabalho.
 
-1. Acesse [python.org/downloads](https://www.python.org/downloads/).
-2. Abra o instalador com dois cliques.
-3. Autorize a execução no Windows.
-4. Mantenha as opções recomendadas.
-5. Aceite a inclusão dos comandos no `PATH`.
-6. Aguarde a confirmação da instalação.
+## O que é Python? {#r-python-58}
 
-O terminal será utilizado somente depois, para verificar o resultado.
+- No capítulo seguinte, utilizaremos o `uv` para selecionar a versão do Python, registrar as dependências e administrar automaticamente o ambiente de cada projeto.
 
-## Página oficial do Python
+- O aluno não precisará criar ou ativar manualmente um ambiente com `python -m venv`.
 
-![Página oficial para download do Python](../../../figuras/parte-02-ambiente-trabalho/py_download.png){fig-align="center" width="92%"}
+## Instalação do Python no Windows {#r-python-59}
 
-## Python Install Manager
+::::: {.columns}
+::: {.column width="54%"}
+- As instruções atuais estão na documentação oficial [Using Python on Windows](https://docs.python.org/3/using/windows.html). O método recomendado utiliza o **Python Install Manager**, que pode ser obtido pelo site oficial ou pela Microsoft Store.
+:::
 
-![Assistente de configuração do Python Install Manager](../../../figuras/parte-02-ambiente-trabalho/py_install_manag.png){fig-align="center" width="92%"}
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('r-python-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/py_download.png" alt="Página oficial para download do Python no Windows, com acesso ao Python Install Manager." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
 
-Depois de qualquer alteração no `PATH`, feche e abra novamente o terminal.
+## Instalação do Python no Windows {#r-python-60}
 
-## Verificação do Python
+- A captura da página oficial do Python mostra onde baixar o instalador.
+
+- Para realizar a instalação:
+
+1.  acesse [python.org/downloads](https://www.python.org/downloads/) e selecione a opção indicada para Windows;
+
+2.  abra o arquivo baixado com dois cliques;
+
+3.  autorize a execução quando o Windows solicitar confirmação;
+
+4.  selecione a opção de instalação e mantenha as opções recomendadas;
+
+## Instalação do Python no Windows {#r-python-61}
+
+5.  aceite a inclusão dos comandos no `PATH` quando essa opção for apresentada;
+
+6.  aguarde a confirmação de que a instalação foi concluída.
+
+- Essas etapas são realizadas nas janelas do instalador. Não é necessário abrir o terminal durante essa sequência. O terminal será utilizado depois da instalação para verificar se os comandos estão disponíveis.
+
+## Instalação do Python no Windows {#r-python-62}
+
+::::: {.columns}
+::: {.column width="54%"}
+- O formato das telas pode variar conforme o arquivo oferecido pelo site oficial. A instalação atual pode utilizar o Python Install Manager, que administra as versões instaladas. O comando `py` permite consultar essas versões e reduz a necessidade de localizar manualmente cada interpretador.
+:::
+
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('r-python-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/py_install_manag.png" alt="Assistente de configuração do Python Install Manager no Windows." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
+
+## Instalação do Python no Windows {#r-python-63}
+
+- Na configuração do instalador, observe as opções de caminhos longos e de inclusão do diretório de comandos no `PATH`.
+- Depois de alterar o `PATH`, feche e reabra o terminal para que a configuração seja reconhecida.
+
+## Verificação do Python {#r-python-64}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Abra um novo terminal e execute:
+
+- Para listar os interpretadores conhecidos pelo gerenciador:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 python --version
+```
+:::
+::::
+:::::
+
+
+```powershell
 py list
+```
+
+- Em seguida, realize o teste mínimo:
+
+```powershell
 python -c "print('Python está funcionando')"
+```
+
+## Verificação do Python {#r-python-65}
+
+::::: {.columns}
+::: {.column width="54%"}
+- Para identificar o executável utilizado:
+
+```powershell
 python -c "import sys; print(sys.executable)"
 ```
 
-O último comando identifica o executável que respondeu ao comando `python`.
+- O último comando é importante quando existem diversas instalações. Ele mostra qual interpretador respondeu ao comando `python`.
+:::
 
-## Resultado esperado
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('r-python-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/py_terminal.png" alt="Verificação da instalação do Python no terminal do Windows." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
 
-![Verificação da instalação do Python no terminal](../../../figuras/parte-02-ambiente-trabalho/py_terminal.png){fig-align="center" width="92%"}
+## Verificação do Python {#r-python-66}
 
-## Quando Python não é localizado
+- A captura do terminal mostra como verificar uma instalação disponível no sistema.
+- A versão usada pelo ambiente de um projeto pode ser diferente. O próximo capítulo mostra como selecioná-la.
 
-1. Feche e reabra o terminal.
-2. Confirme a conclusão do Python Install Manager.
-3. Execute `py list` para identificar as versões conhecidas.
-4. Consulte a documentação oficial antes de alterar manualmente variáveis do sistema.
+## Quando Python não é localizado {#r-python-67}
 
-Instalações antigas podem fazer com que `python` e `py` apontem para versões diferentes.
+- Se `python` ou `py` não forem reconhecidos, feche e reabra o terminal e confira se o Python Install Manager foi concluído.
 
-## Como distribuir as tarefas
+- Instalações antigas e alterações manuais no `PATH` também podem criar conflitos.
 
-Uma organização possível utiliza Python para obter ou extrair informações e R para estruturar a base, realizar análises estatísticas e produzir resultados. O `uv` manterá a versão e as dependências de Python registradas no projeto.
+- Nessa situação, utilize `py list` para identificar as versões conhecidas e consulte a seção de solução de problemas da documentação oficial antes de modificar variáveis do sistema.
 
-A divisão deve considerar:
+## Como distribuir as tarefas {#r-python-68}
+
+- R e Python podem ser empregados no mesmo percurso sem duplicar cada procedimento.
+- Uma organização possível é utilizar Python para automatizar a obtenção ou a extração de informações e R para estruturar a base, realizar análises estatísticas e produzir resultados.
+- Outra pesquisa pode distribuir as tarefas de forma diferente.
+
+## Como distribuir as tarefas {#r-python-69}
+
+- Nos capítulos seguintes, R e Python serão conectados ao Positron e aos documentos Quarto. O `uv` administrará a versão e os pacotes de Python utilizados por cada projeto, permitindo reconstruir o ambiente sem perder a unidade do trabalho.
+
+- O critério não deve ser a preferência abstrata por uma linguagem, mas a adequação ao problema e a possibilidade de manter o código. A escolha precisa considerar:
 
 - a natureza da tarefa;
-- as bibliotecas disponíveis;
-- a experiência da equipe;
-- a manutenção e a reprodução do código.
 
-## Antes da próxima aula {.exemplo background-color="#A1C2BB"}
+- as bibliotecas disponíveis;
+
+- a experiência da equipe;
+
+- a integração com os demais arquivos;
+
+- a documentação das dependências;
+
+- a possibilidade de reprodução do procedimento.
+
+## Síntese {#r-python-71}
+
+- R e Python são linguagens que podem exercer funções complementares na pesquisa jurimétrica. R oferece um ambiente voltado à computação estatística, à análise e à visualização de dados.
+- Python é uma linguagem de uso geral que pode apoiar automação, coleta, extração de informações, processamento de textos e análise.
+
+- A instalação deve ser seguida por uma verificação simples.
+
+## Síntese {#r-python-72}
+
+- No Windows, R pode estar corretamente instalado sem estar disponível no `PATH`, e Python pode possuir diversos interpretadores.
+
+- Reconhecer essas diferenças evita atribuir problemas de configuração ao código da pesquisa.
+
+- A seleção dos interpretadores e a organização do ambiente de cada projeto serão tratadas no capítulo seguinte.
+
+## Síntese {#r-python-73}
+
+**Antes de avançar**
 
 - [ ] Consigo explicar as funções gerais de R e Python?
+
 - [ ] Instalei R a partir da página oficial?
+
 - [ ] `R.version.string` informa a versão esperada?
+
 - [ ] `python --version` identifica uma versão instalada?
-- [ ] `py list` mostra os interpretadores conhecidos?
-- [ ] Os testes mínimos funcionam?
+
+- [ ] `py list` apresenta os interpretadores conhecidos?
+
+- [ ] O teste mínimo funciona nas duas linguagens?
+
+```{=html}
+<dialog id="r-python-imagem" style="max-width:90vw;max-height:90vh;border:0;padding:12px;text-align:center" onclick="if(event.target===this)this.close()"><form method="dialog"><button>Fechar</button></form><img alt="" style="display:block;max-width:80vw;max-height:72vh;margin:auto"></dialog>
+```
 

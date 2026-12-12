@@ -1,166 +1,318 @@
 ---
 title: "Positron e Quarto"
 subtitle: "Ambiente de trabalho e documentos reproduzíveis"
-author:
-  - Alexandre Nicolella
-  - José de Jesus Filho
-format: revealjs
+date: last-modified
+include-in-header:
+  text: |
+    <style>
+    .reveal .slides svg.mermaid-js { display:block !important; width:100% !important; height:295px !important; max-width:100% !important; margin:0 auto !important; }
+    .reveal .slides svg.mermaid-js .nodeLabel,
+    .reveal .slides svg.mermaid-js .nodeLabel tspan { text-anchor:middle !important; }
+    .reveal .slides table { font-size: calc(1em - 1pt); }
+    </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
 ---
 
-## Objetivos da aula
+## Introdução {#positron-quarto-1}
+
+- R e Python são linguagens utilizadas para representar procedimentos de pesquisa.
+- Para escrever, executar e organizar esses procedimentos, utilizaremos o **Positron** como ambiente integrado de desenvolvimento.
+- Para reunir texto, código e resultados em um mesmo documento, utilizaremos o **Quarto**.
+
+## Introdução {#positron-quarto-3}
+
+- Essas ferramentas cumprem funções diferentes. O Positron organiza o trabalho no computador; o Quarto transforma arquivos-fonte em relatórios, páginas, apresentações e livros. A página que você está lendo foi produzida por esse tipo de integração.
+
+**Objetivos do capítulo**
+
+- Ao final deste capítulo, você deverá ser capaz de:
 
 - distinguir linguagem, IDE e sistema de publicação;
-- reconhecer os componentes do Positron;
-- selecionar R ou Python;
-- criar um ambiente virtual de Python;
+
+- instalar e abrir o Positron no Windows;
+
+- reconhecer editor, console, terminal, Explorer, objetos e gráficos;
+
+- selecionar uma instalação de R ou Python;
+
+- instalar o `uv` e utilizá-lo para administrar Python e as dependências do projeto;
+
+## Introdução {#positron-quarto-4}
+
 - instalar e verificar o Quarto;
-- renderizar um documento `.qmd` mínimo.
 
-## Três funções diferentes
+- compreender quando o Jupyter é necessário para executar Python em documentos Quarto;
 
-| Componente | Função |
-|---|---|
-| R ou Python | interpretar e executar o código |
-| Positron | organizar arquivos, sessões e execução |
-| Quarto | transformar a fonte em documento de leitura |
+- criar e renderizar um documento `.qmd` mínimo;
 
-Uma IDE não substitui as linguagens. O Quarto não substitui o editor nem o interpretador.
+- distinguir o arquivo-fonte do arquivo HTML gerado.
 
-## Instalação do Positron {.secao background-color="#071739"}
+## Linguagem, IDE e sistema de publicação {#positron-quarto-6}
 
-## Download no Windows
+- Uma IDE não substitui as linguagens. É possível instalar o Positron sem ter R ou Python; nesse caso, a interface será aberta, mas ainda não haverá uma linguagem disponível para executar os respectivos códigos.
 
-![Página oficial de download do Positron](../../../figuras/parte-02-ambiente-trabalho/install_positron.png){fig-align="center" width="92%"}
+- O **R** e o **Python** interpretam e executam instruções. O **Positron** reúne os instrumentos utilizados para escrever essas instruções, acompanhar sua execução e navegar pelos arquivos do projeto. O **Quarto** lê um documento-fonte e produz a versão destinada à leitura.
 
-Em computadores usuais com processador Intel ou AMD, utilize **Windows x64**. ARM64 deve ser escolhida apenas para essa arquitetura.
+```{mermaid}
+%%| fig-align: center
+%%| fig-alt: "Relação entre linguagem, Positron, Quarto e documento produzido"
 
-## Procedimento de instalação
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "padding": 24, "nodeSpacing": 18, "rankSpacing": 24}, "themeCSS": ".nodeLabel, .nodeLabel tspan {text-anchor:middle !important;}", "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    A["R ou Python<br/>executam o código"] --> B["Positron<br/>organiza o trabalho"]
+    B --> C["Arquivo .qmd<br/>texto e código"]
+    C --> D["Quarto<br/>renderiza"]
+    D --> E["HTML, PDF ou Word"]
 
-1. Baixe o instalador na [página oficial](https://positron.posit.co/download.html).
-2. Execute o arquivo.
-3. Mantenha a opção de incluir `positron` no `PATH`.
-4. Conclua a instalação.
-5. Abra o Positron.
+    classDef principal fill:#E8EEF5,stroke:#415A77,stroke-width:2px,color:#233F56;
+    classDef resultado fill:#F4E9D7,stroke:#B49A68,stroke-width:2px,color:#233F56;
+    class A,B,C,D principal;
+    class E resultado;
+```
 
-No terminal, a versão pode ser verificada com:
+## Instalação do Positron no Windows {#positron-quarto-8}
+
+- O instalador deve ser obtido na [página oficial do Positron](https://positron.posit.co/download.html). Para computadores Windows usuais com processador Intel ou AMD, selecione a versão **Windows x64**. A instalação por usuário atende, em regra, ao uso individual e não exige que todos os usuários do computador recebam a mesma instalação.
+
+- O procedimento é:
+
+1. baixar o instalador adequado à arquitetura do computador;
+
+2. executar o arquivo recebido;
+
+## Instalação do Positron no Windows {#positron-quarto-9}
+
+::::: {.columns}
+::: {.column width="54%"}
+3. manter a opção de incluir o comando `positron` no `PATH`, quando apresentada;
+
+4. concluir a instalação e abrir o programa.
+
+- No Windows, a documentação do Positron também recomenda manter atualizado o Microsoft Visual C++ Redistributable. O Positron exige uma versão compatível do R para iniciar uma sessão dessa linguagem; versões antigas podem ser encontradas no computador, mas desconsideradas pela IDE.
+:::
+
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/install_positron.png" alt="Página oficial de download do Positron com as opções para Windows." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
+
+## Instalação do Positron no Windows {#positron-quarto-10}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Na maior parte dos computadores Windows com processadores Intel ou AMD, utiliza-se a opção **x64** mostrada na captura da página de download. A opção ARM64 deve ser escolhida apenas quando o computador possuir essa arquitetura.
+
+- Para verificar se o comando foi disponibilizado no terminal, execute:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 positron --version
 ```
+:::
+::::
+:::::
 
-## Abrindo a pasta de trabalho
+## Instalação do Positron no Windows {#positron-quarto-11}
 
-Use **File > Open Folder** e selecione a pasta principal do projeto.
+::::: {.columns}
+::: {.column width="64%"}
+- Também é possível abrir a pasta atual no Positron pelo terminal:
 
-A pasta aberta aparece no topo do Explorer e passa a funcionar como referência para:
+- O ponto representa a pasta em que o terminal está localizado.
+:::
 
-- caminhos relativos;
-- terminal integrado;
-- controle de versões;
-- agentes que examinam o projeto.
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
-Abrir a pasta principal é diferente de abrir apenas um arquivo isolado.
+```powershell
+positron .
+```
+:::
+::::
+:::::
 
-## Componentes do Positron
+## Abrindo a pasta de trabalho {#positron-quarto-12}
 
-![Editor, console, terminal, objetos, Explorer e gráficos](../../../figuras/positron-ambiente-anotado.png){fig-align="center" width="96%"}
+- No Positron, a unidade de trabalho inicial é uma pasta.
+- Use **File > Open Folder** e selecione a pasta principal do projeto. A pasta aberta aparece no topo do Explorer e funciona como referência para a navegação entre arquivos.
 
-## Explorer e editor
+- Abrir a pasta principal é diferente de abrir apenas um arquivo isolado.
+- Quando a raiz está aberta, os caminhos relativos, o terminal e as ferramentas de controle de versão partem do mesmo contexto.
 
-**Explorer**
+## Abrindo a pasta de trabalho {#positron-quarto-13}
 
-- mostra pastas e arquivos;
-- identifica a raiz do projeto;
-- altera arquivos reais do computador.
+**Comece pela raiz**
 
-**Editor**
+- Antes de escrever ou executar código, confirme no Explorer qual pasta ocupa o primeiro nível.
+- Ela deve corresponder à pasta principal do trabalho que está sendo realizado.
 
-- contém scripts e documentos salvos;
-- preserva a sequência do trabalho;
-- permite revisar antes de executar.
+## Componentes do Positron {#positron-quarto-14}
 
-## Console e terminal
+::::: {.columns}
+::: {.column width="54%"}
+- **Explorer e raiz do projeto:** confira a raiz do projeto e navegue pelos arquivos.
+- **Editor:** escreva e revise scripts e documentos salvos.
+- **Console:** execute R ou Python e leia a saída da sessão.
+- **Terminal:** execute comandos do sistema, como Git e Quarto.
+- **Objetos e gráficos (Variables e Plots):** inspecione objetos e gráficos.
+:::
 
-| Local | Recebe | Exemplo |
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/positron-ambiente-anotado.png" alt="Principais componentes do ambiente de trabalho no Positron: editor, console, terminal, painel de objetos, Explorer com a raiz do projeto e painel de gráficos." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
+
+## Terminal {#positron-quarto-20}
+
+::::: {.columns}
+::: {.column width="43%"}
+- Identifique onde executar cada comando.
+- Use o **console** para expressões da linguagem da sessão.
+- Use o **terminal** para verificar a versão de um programa.
+:::
+
+::: {.column width="57%"}
+| Local | Comando esperado | Exemplo |
 |---|---|---|
-| Console R | código R | `mean(c(1, 2, 3))` |
-| Console Python | código Python | `sum([1, 2, 3])` |
-| Terminal | comandos do sistema | `python --version` |
+| Console de R | código R | `mean(c(1, 2, 3))` |
+| Console de Python | código Python | `sum([1, 2, 3])` |
+| Terminal | comando do sistema | `python --version` |
+:::
+:::::
 
-O console mantém uma sessão da linguagem. O terminal executa programas e comandos do sistema operacional.
+## Selecionando R ou Python {#positron-quarto-22}
 
-## Objetos e gráficos
+::::: {.columns}
+::: {.column width="64%"}
+- No canto superior direito do Positron, o seletor de interpretador informa qual linguagem e qual instalação serão utilizadas.
+- Se houver mais de uma versão do R ou mais de um ambiente Python, a escolha deve ser feita explicitamente.
 
-O painel **Variables** permite inspecionar objetos existentes na sessão.
+- Para conferir a versão do R no console dessa linguagem:
+:::
 
-O painel **Plots** recebe gráficos produzidos pelo código.
-
-Esses painéis facilitam a inspeção, mas não substituem o registro das operações nos scripts.
-
-## Seleção de R e Python {.secao background-color="#071739"}
-
-## Qual interpretador está ativo?
-
-No console de R:
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em R**
 
 ```r
 R.version.string
 ```
+:::
+::::
+:::::
 
-No console de Python:
+## Selecionando R ou Python {#positron-quarto-23}
+
+::::: {.columns}
+::: {.column width="64%"}
+- No console Python, confira o caminho do executável e a versão da sessão aberta.
+
+- Quando uma instalação de R não aparece, primeiro verifique se ela está em uma pasta padrão do Windows, como `C:\Program Files\R`. A indicação manual de um executável é uma medida de diagnóstico, não uma etapa obrigatória da instalação comum.
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código em Python**
 
 ```python
 import sys
 print(sys.executable)
 print(sys.version)
 ```
+:::
+::::
+:::::
 
-Se houver mais de uma instalação, selecione explicitamente aquela que pertence ao projeto.
+## Gerenciamento do Python com `uv` {#positron-quarto-24}
 
-## Gerenciamento do Python com `uv`
+- O **interpretador** executa o código Python. Os pacotes acrescentam funcionalidades utilizadas pelo projeto. Para impedir que as dependências de um trabalho interfiram em outro, utilizaremos o `uv` como gerenciador de versões, pacotes e ambientes Python.
 
-O `uv` administra para cada projeto:
+- O `uv` é instalado uma vez no Windows e pode ser usado em todos os projetos.
 
-- a versão do Python;
-- os pacotes necessários;
-- a resolução exata das dependências;
-- o ambiente local reconstruível.
+- Em cada pasta, ele registra a versão de Python e as dependências necessárias.
 
-O aluno não precisa criar ou ativar manualmente um ambiente com `venv`.
+## Gerenciamento do Python com `uv` {#positron-quarto-25}
 
-::: {.callout-note title="`uv` e `.venv`"}
-`uv` é o gerenciador utilizado pelo projeto. `.venv` é somente a pasta local criada e administrada por ele. Sua presença não representa o uso do procedimento manual com `python -m venv`.
+- Internamente, o `uv` cria uma pasta `.venv`, mas o aluno não precisa utilizar `python -m venv`, instalar pacotes com `pip` nem ativar manualmente o ambiente.
 
-O Jupyter também será instalado pelo `uv` para permitir a execução futura de blocos Python em documentos Quarto.
+- Os comandos serão executados por meio de `uv run`.
+
+## Gerenciamento do Python com `uv` {#positron-quarto-26}
+
+- O Jupyter também será registrado e instalado pelo `uv`. Essa dependência permanecerá disponível para os capítulos e projetos que venham a executar blocos Python durante a renderização de documentos Quarto.
+
+**`uv` e `.venv` não são a mesma coisa**
+
+- Neste livro, `uv` é a ferramenta responsável por criar e administrar o ambiente Python do projeto. `.venv` é apenas o nome da pasta local em que esse ambiente é armazenado.
+
+- A presença dessa pasta não significa que o procedimento antigo com `python -m venv` esteja sendo utilizado.
+
+- O ambiente será criado ou reconstruído pelo `uv`, e os comandos Python serão executados com `uv run`.
+
+## Instalação do `uv` no Windows {#positron-quarto-28}
+
+::::: {.columns}
+::: {.column width="64%"}
+- Se o comando funcionar em um terminal externo, mas não no Positron, a IDE ainda está utilizando a versão anterior da variável `PATH`. Reiniciar o Positron atualiza esse contexto.
+
+- No terminal integrado do Positron, execute:
+
+- Depois da instalação, feche completamente o Positron, abra-o novamente e verifique:
 :::
 
-## Instalação do `uv`
-
-No terminal integrado:
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 winget install --id=astral-sh.uv -e
 ```
+:::
+::::
+:::::
 
-Reinicie completamente o Positron e verifique:
 
 ```powershell
 uv --version
 ```
 
-O `uv` é instalado uma vez no Windows e pode ser utilizado em todos os projetos.
+## Preparação de um projeto {#positron-quarto-30}
 
-## Antes de configurar o projeto
+::::: {.columns}
+::: {.column width="64%"}
+- `uv init --bare` cria uma configuração mínima sem impor uma estrutura de pacote Python. `uv python pin 3.14` registra a versão escolhida. `uv sync` cria ou atualiza o ambiente administrado pelo projeto.
 
-Abra **Terminal > New Terminal** e confirme:
+- Abra a pasta principal com **File > Open Folder** e confirme a localização no terminal integrado:
+
+- O caminho deve corresponder à raiz do projeto, e não a uma pasta do sistema como `C:\Windows\System32`. Em uma pasta ainda não configurada, execute:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 Get-Location
 ```
+:::
+::::
+:::::
 
-O resultado deve ser a raiz do projeto, não `C:\Windows\System32` ou outra pasta do sistema.
-
-## Configuração do projeto
 
 ```powershell
 uv init --bare
@@ -168,112 +320,232 @@ uv python pin 3.14
 uv sync
 ```
 
-- `init` cria a configuração mínima;
-- `pin` registra Python 3.14;
-- `sync` cria ou atualiza o ambiente.
+## Arquivos criados pelo `uv` {#positron-quarto-32}
 
-## Arquivos do `uv`
+- Os três primeiros arquivos documentam o ambiente e devem acompanhar o projeto. A pasta `.venv/` permanece apenas no computador e deve constar do `.gitignore`.
 
 | Elemento | Função |
 |---|---|
-| `pyproject.toml` | dependências do projeto |
-| `.python-version` | versão de Python |
-| `uv.lock` | versões exatas resolvidas |
-| `.venv/` | ambiente local reconstruível |
+| `pyproject.toml` | declara o projeto e suas dependências |
+| `.python-version` | registra a versão de Python escolhida |
+| `uv.lock` | fixa as versões resolvidas das dependências |
+| `.venv/` | contém o ambiente local reconstruível |
 
-Os três primeiros acompanham o projeto. `.venv/` permanece no `.gitignore`.
+## Execução sem ativação manual {#positron-quarto-34}
 
-## Execução sem ativação manual
+::::: {.columns}
+::: {.column width="64%"}
+- Verifique a versão e o executável utilizados:
+
+- O primeiro comando deve informar Python 3.14. O segundo deve apresentar o interpretador associado à pasta `.venv` do projeto. Não é necessário executar `Activate.ps1`; `uv run` seleciona automaticamente o ambiente correto.
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 uv run python --version
 uv run python -c "import sys; print(sys.executable)"
 ```
+:::
+::::
+:::::
 
-`uv run` utiliza automaticamente o ambiente correto. Não é necessário executar `Activate.ps1`.
+## Iniciando a sessão Python no Positron {#positron-quarto-36}
 
-![Seleção do ambiente administrado pelo `uv`](../../../figuras/parte-02-ambiente-trabalho/py_venv_select.png){fig-align="center" width="66%"}
+- Depois que o `uv` criar o ambiente, use a Paleta de Comandos (`Ctrl + Shift + P`) e execute **Interpreter: Discover All Interpreters**. Em seguida, execute **Interpreter: Start New Console Session** e selecione o Python localizado em `.venv\Scripts\python.exe`.
 
-## Sessão Python no Positron
+::::: {.columns}
+::: {.column width="54%"}
+- O Positron pode perguntar se deve selecionar o novo ambiente para a pasta aberta. Selecione **Yes**. A sessão iniciada deve identificar Python 3.14 e a `.venv` do projeto. A captura da sessão Python mostra o resultado esperado e registra que sessões de Python e R podem permanecer disponíveis no mesmo ambiente de trabalho.
+:::
 
-1. Abra a Paleta de Comandos com `Ctrl + Shift + P`.
-2. Execute **Interpreter: Discover All Interpreters**.
-3. Execute **Interpreter: Start New Console Session**.
-4. Selecione a `.venv` do projeto.
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/py_venv_select.png" alt="Seleção do ambiente Python administrado pelo `uv` para a pasta de trabalho no Positron." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
 
-![Sessão Python iniciada com a `.venv`](../../../figuras/parte-02-ambiente-trabalho/py_venv_session.png){fig-align="center" width="92%"}
+## Iniciando a sessão Python no Positron {#positron-quarto-37}
 
-## O que entra no Git?
+::::: {.columns}
+::: {.column width="54%"}
+Sessão Python 3.14 iniciada no Positron com o ambiente do projeto selecionado.
+:::
 
-O arquivo `.gitignore` deve conter:
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/py_venv_session.png" alt="Sessão Python 3.14 iniciada no Positron com o ambiente do projeto selecionado." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
+
+## `uv` e controle de versões {#positron-quarto-38}
+
+::::: {.columns}
+::: {.column width="64%"}
+- O `.gitignore` deve conter:
+
+- Essa regra exclui somente o ambiente reconstruível. `pyproject.toml`, `.python-version` e `uv.lock` devem permanecer disponíveis para que outra pessoa execute `uv sync` e reconstrua o mesmo ambiente.
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```gitignore
 .venv/
 ```
+:::
+::::
+:::::
 
-A `.venv` é reconstruível e permanece no computador. `pyproject.toml`, `.python-version` e `uv.lock` devem ser preservados para que outra pessoa execute `uv sync`.
+## O que é o Quarto? {#positron-quarto-39}
 
-## Quarto {.secao background-color="#071739"}
+- O Quarto é um sistema de publicação que combina prosa, referências, equações, tabelas, figuras e código executável. Seu arquivo-fonte possui a extensão `.qmd`. A renderização lê esse arquivo, executa os blocos autorizados e produz o formato definido no cabeçalho.
 
-## O que é o Quarto?
+- O livro em que este capítulo está inserido é um projeto Quarto. Seus capítulos são escritos em arquivos `.qmd`; a versão de leitura é formada pelos arquivos HTML produzidos durante a renderização.
 
-O Quarto combina:
+## Instalação e verificação do Quarto {#positron-quarto-40}
 
-- prosa e referências;
-- equações, tabelas e figuras;
-- código executável e seus resultados.
+::::: {.columns}
+::: {.column width="54%"}
+- No Windows, baixe o instalador `.msi` na [página oficial de instalação do Quarto](https://quarto.org/docs/get-started/) e conclua o assistente. A captura da página de instalação mostra onde localizar o instalador para Windows. Feche e reabra o terminal após a instalação.
+:::
 
-O arquivo-fonte possui extensão `.qmd`. A renderização produz HTML, PDF, Word, slides ou livros.
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/quarto_install.png" alt="Página oficial do Quarto com o instalador para Windows." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
 
-## Instalação do Quarto
+## Instalação e verificação do Quarto {#positron-quarto-41}
 
-![Instalador do Quarto para Windows](../../../figuras/parte-02-ambiente-trabalho/quarto_install.png){fig-align="center" width="92%"}
+::::: {.columns}
+::: {.column width="64%"}
+- Primeiro, confirme que o comando está disponível:
 
-Baixe o instalador `.msi`, conclua o assistente e reabra o terminal.
+- Depois, execute a verificação geral:
+:::
 
-## Verificação do Quarto
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 quarto --version
+```
+:::
+::::
+:::::
+
+
+```powershell
 quarto check
 ```
 
-O primeiro comando informa a versão. O segundo examina o Quarto e as integrações disponíveis.
+- O primeiro comando informa apenas a versão instalada.
 
-![Resultado de `quarto check`](../../../figuras/parte-02-ambiente-trabalho/quarto_check.png){fig-align="center" width="92%"}
+## Instalação e verificação do Quarto {#positron-quarto-42}
 
-## Quando o Jupyter é necessário?
+::::: {.columns}
+::: {.column width="54%"}
+- O segundo examina a instalação do Quarto e as integrações encontradas no computador, como R, `knitr`, Python e Jupyter.
 
-A sessão Python do Positron não exige uma instalação separada do Jupyter.
+- Nem todas essas integrações são obrigatórias: o resultado esperado depende das linguagens que o projeto utiliza.
 
-O Jupyter é necessário quando o **Quarto executa blocos Python durante a renderização**. Se o documento utiliza somente R, essa instalação não é necessária.
+- A captura do terminal mostra uma verificação em um projeto que utiliza R e Python.
+:::
 
-## Jupyter administrado pelo `uv`
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/quarto_check.png" alt="Verificação geral do Quarto no terminal integrado do Positron." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
 
+## Jupyter para documentos Quarto com Python {#positron-quarto-43}
+
+- A sessão Python do Positron não exige uma instalação separada do Jupyter.
+- Para versões compatíveis do Python, o Positron fornece o kernel necessário para iniciar o console.
+- Por isso, a sessão Python 3.14 pode funcionar antes da instalação do Jupyter no ambiente virtual.
+
+## Jupyter para documentos Quarto com Python {#positron-quarto-44}
+
+- A situação é diferente quando um documento Quarto contém blocos executáveis de Python.
+- Nesse caso, o Quarto utiliza o mecanismo do Jupyter para executar o código durante a renderização.
+- Se o projeto utilizar somente blocos de R, essa instalação não é necessária.
+
+- Para preparar o projeto para documentos Quarto com Python, abra o terminal integrado na raiz e registre o Jupyter como dependência de desenvolvimento:
+
+## Jupyter para documentos Quarto com Python {#positron-quarto-45}
+
+::::: {.columns}
+::: {.column width="54%"}
 ```powershell
 uv add --dev jupyter
-uv run python -m jupyter --version
 ```
 
-![Componentes do Jupyter instalados na `.venv`](../../../figuras/parte-02-ambiente-trabalho/jupyter_venv_version.png){fig-align="center" width="92%"}
+- O `uv` atualiza `pyproject.toml` e `uv.lock`, instala os componentes na `.venv` e preserva a possibilidade de reconstrução. Verifique:
 
-## Verificação pelo Quarto
+```powershell
+uv run python -m jupyter --version
+```
+:::
+
+::: {.column width="46%"}
+<div style="border:1px solid #a4b5c4;border-radius:8px;text-align:center;padding:10px">
+<button type="button" aria-label="Ampliar figura" style="border:0;background:none;cursor:zoom-in" onclick="const d=document.getElementById('positron-quarto-imagem'); document.body.appendChild(d); const img=d.querySelector('img'); img.src=this.querySelector('img').src; img.alt=this.querySelector('img').alt; d.showModal()"><img src="../../../figuras/parte-02-ambiente-trabalho/jupyter_venv_version.png" alt="Verificação dos componentes do Jupyter instalados no ambiente virtual do projeto." style="max-width:100%;max-height:360px;object-fit:contain"></button>
+<p style="font-size:0.62em;margin:0">Clique para ampliar</p>
+</div>
+:::
+:::::
+
+## Jupyter para documentos Quarto com Python {#positron-quarto-46}
+
+::::: {.columns}
+::: {.column width="64%"}
+- A captura da verificação do Jupyter registra os componentes utilizados pelo Quarto.
+- Alguns componentes opcionais podem aparecer como não instalados sem impedir a execução de documentos Quarto ou o uso do console do Positron.
+
+- Por fim, execute a verificação do Quarto dentro do ambiente administrado pelo `uv`:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 uv run quarto check jupyter
 ```
+:::
+::::
+:::::
 
-O resultado deve mostrar:
+## Jupyter para documentos Quarto com Python {#positron-quarto-48}
 
-- o interpretador dentro de `.venv`;
-- a instalação do Python localizada;
-- o Jupyter disponível.
+- O resultado deve registrar a instalação do Python, apresentar o interpretador do projeto e identificar o Jupyter.
 
-## Primeiro documento Quarto {.secao background-color="#071739"}
+**Confirme o interpretador antes de instalar**
 
-## Cabeçalho e texto
+- Se `uv run python -c "import sys; print(sys.executable)"` indicar um caminho externo ao projeto, interrompa o procedimento e confirme a pasta aberta e os arquivos de configuração antes de instalar novamente qualquer dependência.
 
-Crie `exemplo.qmd`:
+## Jupyter para documentos Quarto com Python {#positron-quarto-49}
+
+**Ordem das ferramentas**
+
+- Primeiro instalamos Python e confirmamos seu funcionamento. Depois apresentamos o Positron e o `uv`, que administra o ambiente do projeto. O Jupyter somente é acrescentado quando passamos a executar Python dentro de documentos Quarto.
+
+## Primeiro documento Quarto {#positron-quarto-51}
+
+- Crie um arquivo chamado `exemplo.qmd` e insira:
 
 ````markdown
 ---
@@ -284,63 +556,123 @@ format: html
 ## Uma tabela simples
 
 O documento combina texto, código e resultado.
-````
 
-O bloco inicial é o YAML e deve começar na primeira linha.
-
-## Bloco de código
-
-````markdown
-```r
+```{r}
 estados <- c("Acre", "Alagoas", "Amapá")
 feminicidios <- c(11, 31, 8)
 
-data.frame(
-  estado = estados,
-  feminicidios = feminicidios
-)
+data.frame(estado = estados, feminicidios = feminicidios)
 ```
 ````
 
-## Renderização
+## Primeiro documento Quarto {#positron-quarto-52}
 
-No terminal, na pasta do arquivo:
+::::: {.columns}
+::: {.column width="64%"}
+- Em um documento isolado, o resultado `exemplo.html` tende a ser criado ao lado da fonte. Em um projeto Quarto, o arquivo `_quarto.yml` pode definir outro destino, como `docs/`. Portanto, a localização da saída depende da configuração do projeto.
+
+- O bloco delimitado por `---` é o **YAML**. Ele deve começar na primeira linha do documento. O título e o formato são metadados; o restante contém a prosa e o bloco de código.
+
+- No terminal, localizado na mesma pasta do arquivo, execute:
+:::
+
+:::: {.column width="36%"}
+::: {.codigo-projecao}
+**Código**
 
 ```powershell
 quarto render exemplo.qmd
 ```
+:::
+::::
+:::::
 
-Em um arquivo isolado, o HTML tende a aparecer ao lado da fonte. Em um projeto, `_quarto.yml` pode definir outro destino, como `docs/`.
+## Arquivo-fonte e arquivo gerado {#positron-quarto-55}
 
-## Fonte e produto
+- O arquivo `.qmd` é a fonte que deve ser editada. O arquivo `.html` é o produto da renderização. Modificar diretamente o HTML não atualiza a fonte e a alteração pode desaparecer na próxima renderização.
 
 | Arquivo | Natureza | Conduta |
 |---|---|---|
 | `exemplo.qmd` | fonte | escrever, revisar e preservar |
 | `exemplo.html` | resultado | abrir para leitura e verificação |
-| `exemplo_files/` | dependências geradas | manter quando o HTML depender dela |
+| `exemplo_files/` | dependências geradas, quando houver | manter junto ao HTML se o formato depender dela |
 
-Não edite diretamente o HTML. A próxima renderização pode substituir a alteração.
+## Arquivo-fonte e arquivo gerado {#positron-quarto-56}
 
-## Erros frequentes
+- Em projetos com recursos incorporados ao próprio HTML, a pasta auxiliar pode não ser criada.
+- Sua presença ou ausência depende das opções de renderização.
 
-**YAML inválido:** existe conteúdo antes do primeiro `---`.
+## Arquivo não encontrado {#positron-quarto-58}
 
-**Arquivo não encontrado:** o caminho relativo não corresponde à raiz da renderização.
+- **YAML inválido.** Uma instrução inserida antes do cabeçalho pode produzir erro. Por exemplo, `quarto render---` não é um início válido de documento. O arquivo deve começar exatamente com o delimitador `---`.
 
-**Linguagem ou pacote ausente:** o Quarto utiliza outro R ou outro ambiente Python.
+- Um caminho relativo é interpretado a partir do contexto da renderização.
+- Confirme a raiz do projeto, o nome do arquivo e a posição da pasta referenciada.
 
-Leia primeiro a mensagem que identifica o arquivo, a linha ou o bloco responsável.
+## Linguagem ou pacote ausente {#positron-quarto-60}
 
-## Verificação final {.exemplo background-color="#A1C2BB"}
+- Se um bloco de R ou Python depende de um pacote, esse pacote precisa estar instalado no ambiente que o Quarto está utilizando. A presença do pacote em outra versão do R ou em outro ambiente Python não o torna disponível automaticamente.
 
-- [ ] A raiz correta está aberta no Explorer?
-- [ ] Distingo editor, console e terminal?
-- [ ] Sei qual R ou Python está ativo?
-- [ ] `uv --version` funciona no terminal do Positron?
-- [ ] `uv run python --version` informa Python 3.14?
-- [ ] `.venv/` está no `.gitignore`?
-- [ ] `pyproject.toml`, `.python-version` e `uv.lock` estão preservados?
-- [ ] `quarto --version` e `quarto check` funcionam?
-- [ ] Sei distinguir `.qmd` de `.html`?
+**Leia a primeira mensagem de erro**
+
+- Erros posteriores podem ser consequência do primeiro problema registrado.
+- Identifique o arquivo, a linha ou o bloco indicados antes de alterar configurações ou instalar programas adicionais.
+
+## Síntese {#positron-quarto-61}
+
+- Neste capítulo, distinguimos linguagem, IDE e sistema de publicação. Instalamos conceitualmente o Positron e o Quarto, identificamos os componentes do ambiente, selecionamos interpretadores, criamos um ambiente virtual de Python e acompanhamos o percurso entre um arquivo `.qmd` e o HTML gerado.
+
+- Nos capítulos seguintes, integraremos esse ambiente ao controle de versões e aos agentes de inteligência artificial.
+
+## Síntese {#positron-quarto-62}
+
+**Antes de avançar**
+
+- [ ] A pasta principal está aberta no Explorer?
+
+- [ ] Consigo distinguir editor, console e terminal?
+
+- [ ] Sei qual versão do R ou do Python está ativa?
+
+- [ ] O `uv` foi instalado e reconhecido no terminal do Positron?
+
+- [ ] `.python-version` registra Python 3.14?
+
+- [ ] `uv run python --version` utiliza a versão esperada?
+
+## Síntese {#positron-quarto-63}
+
+- [ ] A regra `.venv/` está registrada no `.gitignore`?
+
+- [ ] Os comandos `quarto --version` e `quarto check` reconhecem a instalação?
+
+- [ ] Se o projeto usa blocos Python, o Jupyter está instalado na `.venv` e é reconhecido pelo Quarto?
+
+- [ ] Sei qual arquivo é a fonte e qual foi gerado?
+
+## Referências de instalação e consulta {#positron-quarto-64}
+
+- [Download e requisitos do Positron](https://positron.posit.co/download.html)
+
+- [Inicialização do Positron pelo terminal](https://positron.posit.co/add-to-path.html)
+
+- [Descoberta de instalações de R no Positron](https://positron.posit.co/r-installations.html)
+
+- [Descoberta de instalações e ambientes Python no Positron](https://positron.posit.co/python-installations.html)
+
+- [Instalação do Quarto](https://quarto.org/docs/get-started/)
+
+## Referências de instalação e consulta {#positron-quarto-65}
+
+- [Uso de Python e Jupyter em documentos Quarto](https://quarto.org/docs/computations/python.html)
+
+- [Verificação da instalação do Quarto](https://quarto.org/docs/cli/check.html)
+
+- [Instalação do `uv`](https://docs.astral.sh/uv/getting-started/installation/)
+
+- [Projetos administrados pelo `uv`](https://docs.astral.sh/uv/guides/projects/)
+
+```{=html}
+<dialog id="positron-quarto-imagem" style="max-width:90vw;max-height:90vh;border:0;padding:12px;text-align:center" onclick="if(event.target===this)this.close()"><form method="dialog"><button>Fechar</button></form><img alt="" style="display:block;max-width:80vw;max-height:72vh;margin:auto"></dialog>
+```
 

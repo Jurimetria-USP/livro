@@ -1,0 +1,1858 @@
+---
+title: "Modelos para o tempo do processo"
+subtitle: "Razão de taxas, desfechos concorrentes e seleção"
+include-in-header:
+  - file: ../../assets/ajustes-projecao.html
+  - text: |
+      <style>
+      .reveal .slides .resultado-projecao { font-size: inherit; }
+      .reveal .slides table { font-size: calc(1em - 1pt); }
+      .reveal .slides .resultado-projecao table { font-size: calc(.68em - 1pt); }
+      .reveal .slides svg.mermaid-js { display: block; max-width: 100% !important; max-height: 500px; margin-inline: auto; }
+      </style>
+format:
+  revealjs:
+    code-overflow: scroll
+    code-copy: true
+    highlight-style: github
+engine: knitr
+lang: pt-BR
+execute:
+  enabled: true
+  echo: false
+  warning: false
+  message: false
+date: last-modified
+---
+
+```{r}
+#| include: false
+if (.Platform$OS.type == "windows") Sys.setlocale("LC_CTYPE", ".UTF-8")
+knitr::opts_knit$set(root.dir = normalizePath("../../.."))
+knitr::opts_chunk$set(python.reticulate = FALSE)
+```
+
+## Introdução {#modelos-duracao-rev-1}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Introdução:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-1
+#| echo: false
+library(tidyverse)
+library(survival)
+
+num <- function(x, d = 0) {
+  format(round(x, d), nsmall = d, big.mark = ".", decimal.mark = ",")
+}
+pct <- function(x, d = 1) paste0(num(100 * x, d), "%")
+
+cores_vara <- c(
+  "Vara A" = "#2a78d6", "Vara B" = "#eb6834",
+  "Vara C" = "#1baf7a", "Vara D" = "#eda100"
+)
+theme_set(theme_minimal(base_size = 12))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-1
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Introdução {#modelos-duracao-rev-2}
+
+- O capítulo "O tempo do processo: análise de duração", na Parte IV, descreveu o tempo do processo com curvas de pendência, incidências acumuladas e tempos médios dentro de prazos.
+- Este capítulo passa da descrição para perguntas como esta: mantidas constantes as demais características observadas, processos distribuídos em varas diferentes terminam em ritmos diferentes? E essa diferença é a mesma no começo e no fim do processo?
+
+## Introdução {#modelos-duracao-rev-3}
+
+- As curvas por grupo não bastam para responder.
+- Com uma característica, basta desenhar uma curva por vara.
+- Com quatro varas, três faixas de valor, pedido de tutela e documentos da inicial, já são 48 combinações, muitas com poucos processos; com uma característica contínua, ou com uma que muda ao longo do processo, como a juntada do laudo, não há grupos fixos para comparar.
+- **O que muda na interpretação do coeficiente exponenciado:**
+  - No logit, razão de chances.
+  - No modelo de Cox, razão de taxas.
+
+## Introdução {#modelos-duracao-rev-4}
+
+- "Mantidas constantes" tem um sentido preciso.
+- Os modelos estimam associações condicionais: como o ritmo dos desfechos difere entre processos que têm as mesmas características incluídas no modelo.
+- Isso não é, por si só, um efeito causal.
+- Dizer que a vara torna o processo mais lento exige que os processos das varas sejam comparáveis também nas características que ficaram de fora, o que depende do desenho (como o sorteio na distribuição), e não do modelo.
+- Ao longo do capítulo, a linguagem distingue associação, previsão e efeito.
+
+## Introdução {#modelos-duracao-rev-5}
+
+- O capítulo usa a mesma base simulada, com a mesma vantagem: conhecemos o mecanismo que gerou os dados.
+- Na simulação, as varas diferem apenas na velocidade com que sentenciam; a chance final de cada desfecho é a mesma nas quatro. O laudo pericial decide boa parte dos casos, e os peritos diferem entre si.
+- Cada modelo será lido contra esse mecanismo.
+- Ao final do capítulo, você deverá ser capaz de:
+  - ajustar e interpretar o modelo de Cox e verificar a proporcionalidade das taxas;
+  - classificar covariáveis pelo momento em que passam a ser conhecidas e evitar o viés do tempo imortal;
+
+## Introdução {#modelos-duracao-rev-6}
+
+- distinguir as perguntas respondidas pelo modelo de Cox por desfecho e pelo modelo de Fine-Gray;
+- usar a fragilidade para tratar a heterogeneidade entre peritos ou juízos;
+- reconhecer problemas de seleção e de censura informativa;
+- tratar a censura intervalar e reconhecer quando o estimador usual falha;
+- escolher o desenho amostral para variáveis extraídas das peças processuais;
+- localizar, com o modelo de fases, a etapa em que dois grupos se diferenciam.
+
+## Introdução {#modelos-duracao-rev-7}
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 28, "nodeSpacing": 35}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+  A[Curvas por grupo] --> B[Cox e razão de taxas]
+  B --> C[Covariáveis no tempo]
+  C --> D[Cox por desfecho e Fine-Gray]
+  C --> E[Fragilidade]
+  C --> F[Problemas dos dados]
+  F --> G[Seleção e censura]
+  F --> H[Desenho amostral]
+  C --> I[Modelos de fases]
+```
+
+## Introdução {#modelos-duracao-rev-8}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A base é montada como no capítulo anterior: a tabela de regras transforma os movimentos no tempo e no desfecho de cada processo.
+
+```{r}
+#| label: modelos-duracao-chunk-2
+#| echo: false
+processos <- read_csv("dados/duracao_processos_simulados.csv")
+movimentos <- read_csv("dados/duracao_movimentos_simulados.csv")
+
+regras <- tribble(
+  ~movimento,                                   ~desfecho,
+  "Homologado o acordo",                        "acordo",
+  "Julgado procedente o pedido",                "procedente",
+  "Julgado procedente em parte o pedido",       "procedente",
+  "Julgado improcedente o pedido",              "improcedente",
+  "Extinto o processo sem resolução do mérito", "extinto",
+  "Indeferida a petição inicial",               "extinto"
+)
+
+base <- processos |>
+  left_join(
+    movimentos |>
+      inner_join(regras, by = "movimento") |>
+      slice_min(data, by = processo, with_ties = FALSE) |>
+      select(processo, data_desfecho = data, desfecho),
+    by = "processo"
+  ) |>
+  mutate(
+    desfecho = coalesce(desfecho, "pendente"),
+    data_fim = coalesce(data_desfecho, data_coleta),
+    meses = as.numeric(data_fim - data_distribuicao) / 30.4375,
+    status = as.integer(desfecho != "pendente"),
+    desfecho_3 = factor(
+      case_when(desfecho %in% c("acordo", "procedente") ~ "exito", .default = desfecho),
+      levels = c("pendente", "exito", "improcedente", "extinto")
+    ),
+    faixa_valor = factor(
+      faixa_valor,
+      levels = c("até R$ 30 mil", "R$ 30 mil a R$ 100 mil", "acima de R$ 100 mil")
+    ),
+    coorte = paste0(
+      format(data_distribuicao, "%Y"), "-S",
+      if_else(as.integer(format(data_distribuicao, "%m")) <= 6, 1, 2)
+    )
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-2
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-9}
+
+- O ponto de partida é a taxa de resolutividade do capítulo anterior, o *hazard*: a intensidade com que o desfecho ocorre, por unidade de tempo, entre os processos que ainda não o tiveram. Não é uma probabilidade.
+- **Conjunto em risco no instante $t$:**
+  - Inclui os processos pendentes e observados imediatamente antes de $t$.
+  - Perde processos a cada desfecho ou censura.
+  - A taxa se refere aos processos desse conjunto.
+- O modelo de Cox (Cox, 1972) descreve a taxa de um processo com características $x$ como uma taxa básica, comum a todos, multiplicada por um fator que depende das características:
+
+$$
+h(t \mid x) = h_0(t) \exp(\beta_1 x_1 + \dots + \beta_p x_p)
+$$
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-10}
+
+- Cada parte tem um papel:
+  - **$h_0(t)$, a taxa básica:** a taxa de um processo com todas as covariáveis na categoria de referência (Vara A, menor faixa de valor, sem tutela, sem documentos).
+  - Pode subir e descer ao longo do tempo, com qualquer forma, e não precisa ser estimada para obter os coeficientes; por isso o modelo é chamado de semiparamétrico.
+  - **$\beta_1 x_1 + \dots + \beta_p x_p$, o preditor linear:** a soma das características ponderadas pelos coeficientes. Não depende de $t$.
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-11}
+
+- **$\exp(\beta_j)$, a razão de taxas (*hazard ratio*):** quantas vezes a taxa de um processo com a característica $j$ é maior ou menor que a de um processo sem ela, com as demais características iguais, entre os processos que estão no conjunto em risco no mesmo momento.
+- Como o preditor linear não depende do tempo, a razão entre as taxas de dois processos é a mesma em todo $t$, ainda que a taxa básica mude.
+- Essa é a suposição central do modelo, a proporcionalidade das taxas, examinada adiante.
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-12}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O modelo abaixo tem como ato qualquer desfecho e, como covariáveis, a vara, a faixa do valor da causa, o pedido de tutela de urgência e a inicial instruída com documentos.
+
+```{r}
+#| label: modelos-duracao-chunk-3
+#| echo: false
+cox <- coxph(
+  Surv(meses, status) ~ vara + faixa_valor + tutela_pedida + inicial_instruida,
+  data = base
+)
+
+summary(cox)$conf.int[, c(1, 3, 4)] |>
+  round(2)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-3
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-13}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Razão de taxas e o modelo de Cox:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-4
+#| echo: false
+rt <- exp(coef(cox))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-4
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-14}
+
+- **Entre os processos ainda pendentes no mesmo momento:**
+  - Vara D em relação à Vara A: `r num(rt[["varaVara D"]], 2)`, mantendo as demais características fixas.
+  - Com pedido de tutela: taxa `r pct(rt[["tutela_pedidaTRUE"]] - 1, 0)` maior.
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-15}
+
+- **Exemplo no sexto mês, entre processos comparáveis ainda pendentes:**
+  - Vara A — taxa de 0,20 por processo-mês.
+  - Vara D — razão de taxas de 0,5, ou 0,10 por processo-mês.
+  - Em um mês, isso corresponde a cerca de 18% de encerramentos na Vara A e 10% na Vara D, supondo taxas constantes no intervalo.
+
+## Razão de taxas e o modelo de Cox {#modelos-duracao-rev-16}
+
+- **O que a razão de taxas compara?**
+  - O ritmo de desfecho entre processos ainda pendentes no mesmo instante.
+  - Uma razão de 0,5 indica metade da taxa naquele instante.
+- **Outras perguntas exigem outras medidas:**
+  - Duração — depende da trajetória da taxa básica.
+  - Probabilidade de ganhar — depende do tipo de desfecho.
+  - Efeito individual de mudar de vara — exige considerar a seleção dos processos que continuam pendentes.
+- Mesmo com varas sorteadas na distribuição, a comparação no décimo mês é entre grupos que já não são comparáveis (Hernán, 2010).
+
+## Proporcionalidade {#modelos-duracao-rev-17}
+
+- Supor proporcionalidade é supor que a diferença relativa entre os grupos não muda ao longo do processo.
+- Se a razão da Vara D fosse 0,8 em todos os meses, a taxa da Vara D seria sempre 80% da taxa da Vara A: no segundo mês, quando as duas são baixas, e no oitavo, quando as duas são altas. A taxa básica pode subir e descer à vontade; a razão fica fixa.
+- Agora suponha que a razão seja 0,8 nos primeiros meses e 0,4 depois.
+- Um único coeficiente resume as duas fases num número intermediário, que não descreve nenhuma delas.
+
+## Proporcionalidade {#modelos-duracao-rev-18}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A função `cox.zph()` examina essa suposição com os resíduos de Schoenfeld (Therneau; Grambsch, 2000).
+- Em cada desfecho, o resíduo compara a característica do processo que terminou com a média das características do conjunto em risco naquele momento, ponderada pelas taxas que o modelo prevê para cada processo.
+- Se a razão é constante, os resíduos não têm tendência no tempo; se a razão muda, eles sobem ou descem. O teste mede a associação entre os resíduos e o tempo.
+
+```{r}
+#| label: modelos-duracao-chunk-5
+#| echo: false
+cox.zph(cox)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-5
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Proporcionalidade {#modelos-duracao-rev-19}
+
+- A saída tem uma linha por covariável, que testa a proporcionalidade daquela razão, e uma linha `GLOBAL`, que testa todas ao mesmo tempo.
+- Três cuidados orientam a leitura.
+- Um valor-p pequeno é evidência contra a proporcionalidade, mas não mede o tamanho da violação: com 4.000 processos, desvios pequenos e sem importância prática também são detectados.
+- Um valor-p grande não prova a proporcionalidade, sobretudo em amostras pequenas, em que o teste tem pouco poder.
+- Por isso, o teste deve ser lido junto com o gráfico dos resíduos, que mostra como e quanto a razão muda.
+
+## Proporcionalidade {#modelos-duracao-rev-20}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **O teste rejeita a proporcionalidade para a vara.**
+  - No capítulo anterior, D/A era cerca de 0,8 até o quarto mês e 0,6 depois.
+  - No gráfico, os resíduos indicam que o coeficiente varia com o tempo.
+  - A linha pontilhada indica o coeficiente único do modelo.
+
+```{r}
+#| label: modelos-duracao-chunk-6
+#| echo: false
+#| fig-cap: "Coeficiente da Vara D ao longo do tempo (resíduos de Schoenfeld). Dados simulados."
+zph_coeficientes <- cox.zph(cox, terms = FALSE)
+plot(zph_coeficientes, var = "varaVara D", resid = FALSE, xlab = "Meses", ylab = "Coeficiente da Vara D (escala log)")
+abline(h = coef(cox)[["varaVara D"]], lty = 3)
+```
+
+
+- Há três saídas usuais.
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-6
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Proporcionalidade {#modelos-duracao-rev-22}
+
+| Saída | Como funciona | O que resolve | O que se perde ou se exige |
+|---|---|---|---|
+| Estratificação | Cada categoria da variável tem a sua própria taxa básica, com `strata()` | As demais razões ficam ajustadas sem supor nada sobre a forma do efeito da variável estratificada | O efeito da variável estratificada deixa de ser estimado como um coeficiente; só serve para variáveis categóricas com poucos níveis |
+| Divisão do seguimento em períodos | Um coeficiente por período, com `survSplit()` | Mostra o efeito em cada fase, de forma fácil de comunicar | Os pontos de corte precisam de justificativa substantiva (a chegada dos laudos) ou do gráfico dos resíduos; cortes escolhidos depois de olhar os dados exageram as diferenças |
+| Coeficiente dependente do tempo | O coeficiente vira função do tempo, como $\beta + \gamma \log t$, com `tt()` | Descreve uma mudança contínua com poucos parâmetros | A forma da função precisa ser escolhida; uma forma errada descreve mal o efeito |
+
+## Proporcionalidade {#modelos-duracao-rev-23}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- A segunda é a mais fácil de comunicar.
+- Aqui, o corte no quarto mês tem uma razão substantiva: é quando os laudos começam a chegar, e a natureza dos desfechos muda.
+
+```{r}
+#| label: modelos-duracao-chunk-7
+#| echo: false
+periodos <- survSplit(
+  Surv(meses, status) ~ ., data = base, cut = 4, episode = "periodo"
+)
+
+map(1:2, \(k) {
+  coxph(
+    Surv(tstart, meses, status) ~ vara + faixa_valor + tutela_pedida + inicial_instruida,
+    data = filter(periodos, periodo == k)
+  ) |>
+    coef() |>
+    exp() |>
+    round(2)
+}) |>
+  set_names("Até 4 meses", "Depois de 4 meses") |>
+  bind_cols(termo = names(coef(cox)), .name_repair = "minimal") |>
+  relocate(termo)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-7
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Proporcionalidade {#modelos-duracao-rev-24}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Proporcionalidade:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-8
+#| echo: false
+rt_periodos <- map_dbl(1:2, \(k) {
+  exp(coef(coxph(
+    Surv(tstart, meses, status) ~ vara + faixa_valor + tutela_pedida + inicial_instruida,
+    data = filter(periodos, periodo == k)
+  )))[["varaVara D"]]
+})
+rt_instruida <- map_dbl(1:2, \(k) {
+  exp(coef(coxph(
+    Surv(tstart, meses, status) ~ vara + faixa_valor + tutela_pedida + inicial_instruida,
+    data = filter(periodos, periodo == k)
+  )))[["inicial_instruidaTRUE"]]
+})
+stopifnot(rt_periodos[1] > rt_periodos[2] + 0.2, rt_instruida[1] < 0.6)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-8
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Proporcionalidade {#modelos-duracao-rev-25}
+
+- **Divisão no quarto mês com `survSplit()`:**
+  - Quem termina antes do corte tem um trecho.
+  - Quem chega pendente ao corte contribui também para o segundo período.
+- **Razão de taxas da Vara D:**
+  - Até o corte: `r num(rt_periodos[1], 2)`.
+  - Depois do corte: `r num(rt_periodos[2], 2)`.
+- **Inicial instruída:** razão de `r num(rt_instruida[1], 2)` no início e `r num(rt_instruida[2], 2)` após o corte.
+
+## Proporcionalidade {#modelos-duracao-rev-26}
+
+- A saída do `summary()` também traz a concordância (o índice C). A ideia é ordenar: entre dois processos, o modelo atribui taxa maior a quem de fato termina primeiro?
+- Com censura, nem todo par pode ser julgado.
+- **Quando um par é comparável?**
+  - O processo com menor tempo observado precisa ter um desfecho registrado.
+  - Se um foi censurado aos cinco meses e o outro terminou aos oito, a ordem é desconhecida.
+- A concordância mede a proporção de pares comparáveis que o modelo ordena corretamente.
+- Vale 0,5 para um modelo que ordena ao acaso e 1 para um que ordena perfeitamente.
+
+## Proporcionalidade {#modelos-duracao-rev-27}
+
+- A concordância mede discriminação, e não calibração.
+- Um modelo pode ordenar bem os processos e errar o nível das probabilidades, prevendo 30% de desfecho em 12 meses para um grupo em que o verdadeiro é 50%.
+- Ela também não diz nada sobre causalidade.
+- **Quando usar a concordância:**
+  - Compare modelos com a mesma base e o mesmo padrão de censura.
+  - Em previsão, calcule a métrica fora da amostra.
+  - Interprete a magnitude à luz do objetivo e das covariáveis disponíveis.
+
+## Covariáveis no tempo {#modelos-duracao-rev-28}
+
+- No processo judicial, cada característica passa a ser conhecida numa data, e essa data decide o papel dela no modelo.
+- Duas perguntas orientam a classificação: quando a característica passa a ser conhecida e o que determina o seu valor?
+
+## Covariáveis no tempo {#modelos-duracao-rev-29}
+
+| Tipo | Exemplos | Conhecida em | O que determina o valor | Papel no modelo |
+|---|---|---|---|---|
+| Medida no termo inicial | Valor da causa, pedido de tutela, documentos da inicial | Distribuição | As partes, antes do processo | Covariável fixa; é o que se sabe quando a ação é proposta e serve à previsão |
+| Determinada depois, por mecanismo aleatório ou administrativo | Vara (sorteio na distribuição) | Logo após a distribuição | O sorteio, independente do caso | Covariável fixa; o sorteio a torna independente das características do caso, e a comparação entre varas se aproxima de um efeito |
+| Determinada depois, por escolha | Perito nomeado pelo juiz; designação de audiência de conciliação | Semanas ou meses depois | Uma decisão que pode levar em conta o caso | Covariável dependente do tempo, a partir da data da escolha; a escolha pode refletir características do caso, e a razão não é efeito da escolha |
+| Mediadora | Conclusão do laudo | No meio do processo | Etapas anteriores do próprio processo | Covariável dependente do tempo, para descrever o caminho; nunca fixa no termo inicial e nunca um simples "controle" |
+
+## Covariáveis no tempo {#modelos-duracao-rev-30}
+
+- O ponto da tabela é que nem toda variável conhecida depois da distribuição é um controle.
+- Incluir no modelo uma variável mediadora, como a conclusão do laudo, muda a pergunta: o coeficiente da vara passa a medir a diferença entre varas entre processos com o mesmo laudo, e não a diferença total.
+- Pode ser a pergunta desejada, mas deve ser escolhida, e não herdada da lista de variáveis disponíveis.
+
+## O viés do tempo imortal {#modelos-duracao-rev-31}
+
+- Suponha que se queira saber como a taxa de êxito se associa a um laudo favorável. O atalho é criar uma variável fixa, "teve laudo favorável", e incluí-la no modelo como se fosse conhecida na distribuição. A linha do tempo de um processo mostra o problema.
+
+## O viés do tempo imortal {#modelos-duracao-rev-32}
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 24}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+    A["Distribuição"] --> B["Sem laudo"]
+    B --> C["Juntada do laudo"]
+    C --> D["Com laudo favorável"]
+    D --> E((Desfecho))
+```
+
+## O viés do tempo imortal {#modelos-duracao-rev-33}
+
+- O processo só entra no grupo "teve laudo favorável" se sobreviver sem desfecho até a juntada do laudo.
+- Um processo extinto no segundo mês nunca terá laudo e fica no outro grupo.
+- Classificado desde a distribuição, o grupo do laudo favorável recebe todo o tempo anterior ao laudo, um período em que, por definição, nenhum dos seus processos terminou.
+- Esse tempo é chamado de imortal, porque é garantido pela própria definição do grupo (Suissa, 2008).
+- No atalho, ele entra no denominador da taxa do grupo como tempo de exposição sem desfecho, e a taxa do grupo parece menor do que é.
+
+## O viés do tempo imortal {#modelos-duracao-rev-34}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Laudo como covariável dependente do tempo:**
+  - Da distribuição até a juntada: sem laudo favorável.
+  - A partir da juntada: com laudo favorável.
+  - Se o processo nunca recebe laudo favorável, permanece no primeiro grupo.
+- **Como montar os trechos em R:**
+  1. A primeira chamada a `tmerge()` cria o intervalo da distribuição ao fim do seguimento e marca o êxito quando observado.
+  2. A segunda divide esse intervalo na data da juntada do laudo favorável.
+- Processos com laudo desfavorável e processos sem laudo ficam no grupo não exposto em todo o seguimento.
+
+```{r}
+#| label: modelos-duracao-chunk-9
+#| echo: false
+laudos <- movimentos |>
+  filter(movimento == "Laudo pericial juntado") |>
+  select(processo, data_laudo = data)
+
+com_laudo <- base |>
+  left_join(laudos, by = "processo") |>
+  mutate(
+    id = row_number(),
+    t_laudo = as.numeric(data_laudo - data_distribuicao) / 30.4375,
+    laudo_favoravel_fixo = !is.na(t_laudo) & real_laudo_favoravel %in% TRUE
+  )
+
+trechos <- tmerge(
+  select(com_laudo, id, vara),
+  select(com_laudo, id, meses, desfecho_3),
+  id = id,
+  exito = event(meses, as.integer(desfecho_3 == "exito"))
+)
+trechos <- tmerge(
+  trechos,
+  com_laudo |> filter(laudo_favoravel_fixo) |> select(id, t_laudo),
+  id = id,
+  laudo_favoravel = tdc(t_laudo)
+)
+
+c(
+  fixo = exp(coef(coxph(Surv(meses, desfecho_3 == "exito") ~ laudo_favoravel_fixo, data = com_laudo))),
+  dependente_do_tempo = exp(coef(coxph(Surv(tstart, tstop, exito) ~ laudo_favoravel, data = trechos)))
+) |>
+  round(1)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-9
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O viés do tempo imortal {#modelos-duracao-rev-35}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **O viés do tempo imortal:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-10
+#| echo: false
+rt_fixo <- exp(coef(coxph(Surv(meses, desfecho_3 == "exito") ~ laudo_favoravel_fixo, data = com_laudo)))
+rt_tdc <- exp(coef(coxph(Surv(tstart, tstop, exito) ~ laudo_favoravel, data = trechos)))
+stopifnot(rt_tdc > 2 * rt_fixo)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-10
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O viés do tempo imortal {#modelos-duracao-rev-36}
+
+- **Razão de taxas do laudo favorável:**
+  - Covariável fixa: `r num(rt_fixo, 1)`. Usa uma informação futura para classificar o tempo anterior à juntada.
+  - Covariável que muda no tempo: `r num(rt_tdc, 1)`. Compara os grupos conforme a informação disponível em cada momento.
+  - O atalho pode até inverter o sinal quando o tempo imortal é maior ou a associação é mais fraca.
+
+## O viés do tempo imortal {#modelos-duracao-rev-37}
+
+- **O que a correção temporal resolve:**
+  - A exposição passa a contar a partir da juntada do laudo.
+- **O que ainda condiciona a comparação:**
+  - Só chega à perícia quem continua em tramitação, sem extinção ou acordo prévios.
+  - Características do caso podem influenciar tanto o laudo quanto o êxito.
+  - A razão estimada descreve uma associação.
+- Atribuir a razão ao laudo exigiria tratar essa confusão, que muda ao longo do processo, com desenho e pressupostos próprios.
+- Aqui, a leitura correta é descritiva: depois de um laudo favorável, o êxito chega num ritmo muito maior.
+
+## O viés do tempo imortal {#modelos-duracao-rev-38}
+
+- O exemplo usa a coluna `real_laudo_favoravel`, que só a simulação tem.
+- Em dados reais, a conclusão do laudo precisa ser extraída da peça, com o cuidado de análise de conteúdo discutido no capítulo "Análise de conteúdo de textos jurídicos".
+
+## Desfechos concorrentes com covariáveis {#modelos-duracao-rev-39}
+
+- Com desfechos concorrentes, há dois modelos de regressão.
+- Eles modelam taxas diferentes, definidas sobre conjuntos em risco diferentes, e respondem a perguntas diferentes (Lau; Cole; Gange, 2009; Austin; Lee; Fine, 2016).
+- **Modelo de Cox por desfecho (de causa específica).** Modela a taxa do êxito entre os processos que ainda não tiveram desfecho algum. O processo que fez acordo, foi julgado improcedente ou foi extinto deixa o conjunto em risco na data desse desfecho.
+- Pergunta: entre os processos ainda pendentes, com que velocidade o êxito acontece?
+
+## Desfechos concorrentes com covariáveis {#modelos-duracao-rev-40}
+
+- **Fine–Gray:**
+  - A taxa de subdistribuição está ligada à incidência acumulada do êxito.
+  - Quem tem outro desfecho permanece no conjunto em risco modificado, com peso que diminui ao longo do tempo (Fine e Gray, 1999).
+- Pergunta: que características se associam a uma incidência acumulada de êxito maior ou menor?
+
+## Desfechos concorrentes com covariáveis {#modelos-duracao-rev-41}
+
+- O coeficiente exponenciado do Fine-Gray é uma razão de taxas de subdistribuição, e não uma razão de probabilidades.
+- Se o modelo estiver correto, uma razão maior que 1 indica incidência acumulada maior em todos os horizontes, mas o tamanho da diferença em probabilidade depende do horizonte e precisa ser calculado à parte.
+- Por isso, os coeficientes dos dois modelos não são duas estimativas do mesmo parâmetro: não faz sentido perguntar qual dos dois está "mais certo" sobre a Vara D.
+
+## Desfechos concorrentes com covariáveis {#modelos-duracao-rev-42}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Cox por desfecho:**
+  - Quem tem um desfecho concorrente sai do conjunto em risco naquele momento.
+  - Leia a taxa entre os processos ainda sem desfecho.
+  - Para estimar a probabilidade de êxito, use a incidência acumulada que incorpora os desfechos concorrentes.
+
+- Em R, o Cox por desfecho é um `coxph()` com o êxito como ato. O Fine-Gray é obtido com a função `finegray()`, que monta os pesos, seguida de um `coxph()` ponderado.
+
+```{r}
+#| label: modelos-duracao-chunk-11
+#| echo: false
+formula_exito <- ~ vara + faixa_valor + tutela_pedida + inicial_instruida + coorte
+
+cox_exito <- coxph(
+  update(formula_exito, Surv(meses, desfecho_3 == "exito") ~ .),
+  data = base
+)
+
+dados_fg <- finegray(Surv(meses, desfecho_3) ~ ., data = base, etype = "exito")
+fine_gray <- coxph(
+  update(formula_exito, Surv(fgstart, fgstop, fgstatus) ~ .),
+  weights = fgwt, data = dados_fg
+)
+
+comparacao <- tibble(
+  termo = names(coef(cox_exito)),
+  cox_por_desfecho = exp(coef(cox_exito)),
+  fine_gray = exp(coef(fine_gray))
+)
+
+comparacao |>
+  mutate(across(where(is.numeric), \(x) round(x, 2)))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-11
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Desfechos concorrentes com covariáveis {#modelos-duracao-rev-43}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Desfechos concorrentes com covariáveis:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-12
+#| echo: false
+rt_cs_D <- comparacao$cox_por_desfecho[comparacao$termo == "varaVara D"]
+rt_fg_D <- comparacao$fine_gray[comparacao$termo == "varaVara D"]
+rt_cs_S2 <- comparacao$cox_por_desfecho[comparacao$termo == "coorte2025-S2"]
+rt_fg_S2 <- comparacao$fine_gray[comparacao$termo == "coorte2025-S2"]
+stopifnot(rt_fg_D > rt_cs_D + 0.2, rt_fg_S2 < 0.5, rt_cs_S2 > 0.8)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-12
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## A discordância é informação {#modelos-duracao-rev-44}
+
+- Para a Vara D, o Cox por desfecho dá `r num(rt_cs_D, 2)`, e o Fine-Gray, `r num(rt_fg_D, 2)`. Não há contradição, porque os números medem coisas diferentes. O raciocínio, passo a passo:
+  1. Entre os processos ainda pendentes, a Vara D produz êxito num ritmo bem menor que a Vara A, porque sentencia devagar. É o que mede o Cox por desfecho.
+  2. A Vara D também produz improcedências devagar. Os seus processos ficam pendentes por mais tempo, sem sair por outro desfecho.
+  3. Um processo pendente ainda pode ter êxito. Na Vara A, parte dos processos já saiu por improcedência e não terá êxito nunca; na Vara D, esses processos ainda estão na fila.
+
+## A discordância é informação {#modelos-duracao-rev-45}
+
+4. Por isso, a probabilidade acumulada de êxito da Vara D fica menos distante da Vara A do que a diferença de ritmo sugere. É o que mede o Fine-Gray, cujo coeficiente se refere à incidência acumulada.
+- Pelo mecanismo da simulação, quando todos os processos terminarem, a incidência de êxito será a mesma nas quatro varas: a Vara D é mais lenta, e não menos favorável.
+
+## A discordância é informação {#modelos-duracao-rev-46}
+
+- **Cada modelo estima um parâmetro próprio.**
+  - Cox por desfecho e Fine–Gray exigem verificar a proporcionalidade.
+  - Fine–Gray também depende do modelo para a censura.
+  - Use as curvas para investigar por que as estimativas divergem.
+- Quando as duas perguntas interessam (a velocidade e a probabilidade acumulada), vale relatar os dois modelos, para todos os desfechos, porque o efeito de uma característica sobre a incidência de um desfecho depende do que ela faz com os outros (Latouche et al., 2013).
+- Quando só uma interessa, a pergunta escolhe o modelo.
+
+## A discordância é informação {#modelos-duracao-rev-47}
+
+- Há ainda uma armadilha na leitura do Cox por desfecho.
+- Uma característica que torna um desfecho mais provável aparece como se o acelerasse, porque a taxa de um desfecho cresce tanto quando ele chega mais cedo quanto quando os outros desfechos ficam mais raros.
+- **Exemplo das medidas protetivas:**
+  - Parecer contrário do Ministério Público: taxa de indeferimento nove vezes maior.
+  - O resultado remete ao tipo de decisão, mesmo sem aceleração do julgamento.
+  - Para estudar a direção, use incidência acumulada ou classificação em um horizonte.
+
+## A discordância é informação {#modelos-duracao-rev-48}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Quando as curvas de incidência de dois grupos se cruzam ou se aproximam com o tempo, uma razão única resume mal a diferença: é uma média, ponderada no tempo, de um efeito que muda.
+- Para comunicar, a incidência acumulada em horizontes fixos é mais clara que um coeficiente.
+
+```{r}
+#| label: modelos-duracao-chunk-13
+#| echo: false
+aj_vara <- survfit(Surv(meses, desfecho_3) ~ vara, data = base)
+s <- summary(aj_vara, times = c(6, 9, 12, 15))
+
+tibble(
+  vara = str_remove(s$strata, "vara="),
+  meses = s$time,
+  exito = round(s$pstate[, 2], 3)
+) |>
+  pivot_wider(names_from = meses, values_from = exito, names_prefix = "meses_")
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-13
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O artefato da coorte recente {#modelos-duracao-rev-49}
+
+- A coorte distribuída no segundo semestre de 2025 tem razão de `r num(rt_fg_S2, 2)` no Fine-Gray, e de `r num(rt_cs_S2, 2)` no Cox por desfecho. Os processos dessa coorte não são diferentes; foram observados por pouco tempo.
+
+## O artefato da coorte recente {#modelos-duracao-rev-50}
+
+- Para entender o artefato, é preciso ver como o Fine-Gray monta o conjunto em risco. O processo que teve outro desfecho, digamos uma improcedência no sexto mês, fica no conjunto em risco depois disso.
+- Mas não por inteiro: se ele não tivesse terminado, poderia ter sido censurado pela coleta em algum momento posterior. O peso dele em cada momento $t$ é a probabilidade estimada de que um processo ainda estivesse sob observação em $t$, dado que estava no sexto mês.
+- Essa probabilidade vem da distribuição da censura, estimada por um Kaplan-Meier em que o "evento" é ser censurado.
+
+## O artefato da coorte recente {#modelos-duracao-rev-51}
+
+- O `finegray()` estima, por padrão, uma única distribuição de censura para toda a base.
+- Na base, a censura depende da coorte: os processos de 2025-S2 foram coletados com no máximo sete meses de seguimento, e os de 2024-S1 com um ano e meio a dois anos.
+- Com uma distribuição única, um processo da coorte recente que teve outro desfecho recebe o peso de quem seria observado por muito tempo, mais do que deveria.
+- **Como surge o artefato:**
+  - A distribuição única de censura mantém peso alto além do seguimento da coorte recente.
+  - Como a coorte ainda não chegou a esses meses, não há êxitos observados ali.
+  - O modelo interpreta essa ausência como baixa incidência.
+
+## O artefato da coorte recente {#modelos-duracao-rev-52}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Como corrigir os pesos:**
+  - Use `strata(coorte)` no `finegray()` para estimar a censura dentro de cada coorte.
+  - Mantenha `formula_exito` no modelo ponderado, incluindo a coorte como covariável.
+
+```{r}
+#| label: modelos-duracao-chunk-14
+#| echo: false
+dados_fg_estratos <- finegray(
+  Surv(meses, desfecho_3) ~ . + strata(coorte), data = base, etype = "exito"
+)
+fine_gray_estratos <- coxph(
+  update(formula_exito, Surv(fgstart, fgstop, fgstatus) ~ .),
+  weights = fgwt, data = dados_fg_estratos
+)
+
+exp(coef(fine_gray_estratos))[c("varaVara D", "coorte2025-S2")] |>
+  round(2)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-14
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## O artefato da coorte recente {#modelos-duracao-rev-53}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Resultado após estimar a censura por coorte:**
+  - A razão da coorte recente passa para `r num(exp(coef(fine_gray_estratos))[["coorte2025-S2"]], 2)`.
+  - O contraste mostra a sensibilidade do Fine-Gray ao cálculo dos pesos.
+
+```{r}
+#| label: modelos-duracao-chunk-15
+#| echo: false
+rt_fg_S2_corr <- exp(coef(fine_gray_estratos))[["coorte2025-S2"]]
+stopifnot(abs(rt_fg_S2_corr - 1) < 0.25)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-15
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+- **Por que estratificar por coorte neste exemplo?**
+  - A censura é administrativa: o seguimento depende da distribuição e da coleta.
+  - Com data de coleta única, coortes recentes têm menos tempo de observação.
+- **Como escolher o estrato em outra pesquisa?**
+  - Use o mecanismo que gera a censura.
+  - Se a perda de seguimento variar por tipo de processo, avalie esse tipo como estrato.
+  - A estratificação acomoda diferenças entre grupos observados.
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-56}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Na base, o perito é a fonte de variação mais forte do desfecho.
+- Entre os peritos com 25 ou mais processos decididos, a taxa de êxito varia bastante:
+
+```{r}
+#| label: modelos-duracao-chunk-16
+#| echo: false
+por_perito <- base |>
+  filter(!is.na(perito), desfecho_3 %in% c("exito", "improcedente")) |>
+  summarise(decididos = n(), exito = mean(desfecho_3 == "exito"), .by = perito)
+
+por_perito |>
+  filter(decididos >= 25) |>
+  summarise(peritos = n(), menor = min(exito), maior = max(exito))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-16
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-57}
+
+- Uma forma de tratar essa variação seria incluir um coeficiente por perito.
+- Muitos peritos têm poucos casos, e os coeficientes deles seriam instáveis: um perito com três processos e três êxitos pareceria excepcional por acaso. A alternativa é a fragilidade, o nome que a análise de duração dá a um efeito aleatório.
+- O modelo supõe que cada perito $j$ multiplica a taxa dos seus processos por um fator $e^{b_j}$, em que $b_j$ é sorteado de uma distribuição comum, aqui normal com média zero e variância $\theta$:
+
+$$
+h(t \mid x, j) = h_0(t) \exp(\beta x + b_j), \qquad b_j \sim N(0, \theta)
+$$
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-58}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Em vez de estimar um coeficiente livre por perito, estima-se a variância $\theta$.
+- Ela mede a heterogeneidade entre peritos que as covariáveis do modelo não explicam: com $\theta = 0$, todos os peritos são iguais depois de considerar a vara e a inicial; quanto maior $\theta$, mais os peritos diferem.
+- As previsões de $b_j$ para cada perito combinam os dados do próprio perito com a distribuição comum.
+- Para quem tem muitos casos, prevalecem os seus dados; para quem tem poucos, a previsão é puxada para zero, a média.
+- Esse puxão se chama encolhimento, e é ele que evita que o perito de três processos pareça excepcional.
+
+```{r}
+#| label: modelos-duracao-chunk-17
+#| echo: false
+fragilidade <- coxph(
+  Surv(meses, desfecho_3 == "exito") ~ vara + inicial_instruida +
+    frailty(coalesce(perito, "sem perito"), distribution = "gaussian"),
+  data = base
+)
+
+fragilidade
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-17
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-59}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Heterogeneidade não observada: o perito:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-18
+#| echo: false
+var_fragilidade <- fragilidade$history[[1]]$theta
+dp <- sqrt(var_fragilidade)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-18
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-60}
+
+- **Fragilidade na escala do log da taxa:**
+  - Variância: `r num(var_fragilidade, 3)`.
+  - Desvio-padrão: `r num(dp, 2)`.
+- **Comparação com as mesmas covariáveis:**
+  - Um perito no centro da distribuição tem $b_j=0$.
+  - Um perito a um desvio-padrão acima tem taxa de êxito `r num(exp(dp), 2)` vez a do primeiro.
+- **Na simulação**, o perito afeta a chance de laudo favorável. A fragilidade capta a parcela que chega à taxa de êxito.
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-61}
+
+- A fragilidade mede heterogeneidade associada ao agrupamento por perito, condicional às covariáveis do modelo.
+- Ela não identifica de onde vem essa heterogeneidade e não é uma medida da qualidade de cada perito.
+- Peritos diferentes podem receber casos diferentes: um perito especializado em casos complexos terá menos êxitos sem que isso diga algo sobre o seu trabalho.
+- Se a nomeação depende do tipo de caso, e o tipo de caso não está no modelo, a fragilidade absorve essa diferença de composição. O mesmo vale para varas e juízos.
+- Três cuidados acompanham o modelo:
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-62}
+
+- **Convergência.** O ajuste por verossimilhança penalizada pode não convergir. O pacote `coxme` estima o mesmo modelo por outro método e serve de conferência.
+- **Erro de classificação.** A fragilidade absorve toda variação não explicada, inclusive a que vem de erros na identificação dos desfechos.
+- Se a regra de classificação piora e os erros se concentram nos processos de alguns peritos, a variância aumenta.
+- Uma variância alta, portanto, não prova que o perito seja a causa da heterogeneidade.
+
+## Heterogeneidade não observada: o perito {#modelos-duracao-rev-63}
+
+- **Perito ausente.** No modelo acima, os processos sem perito entram num nível único, "sem perito".
+- Esse nível junta situações distintas: processos extintos antes da perícia, que nunca terão perito, e processos recentes, que ainda não chegaram à fase pericial.
+- Na base simulada, não há processo com perícia feita e perito não registrado, mas em dados reais haveria um terceiro grupo, o da informação ausente.
+- Tratá-los como um "perito" é uma simplificação, que a atividade pede para examinar. O tratamento mais fiel é o perito como covariável dependente do tempo, que entra a partir da nomeação.
+- Mesmo assim, a nomeação é seletiva, porque só chega à perícia quem não foi extinto antes, e a comparação entre processos com e sem perito continua sujeita a essa seleção.
+
+## Seleção e censura informativa {#modelos-duracao-rev-64}
+
+- Os métodos dos dois capítulos supõem censura não informativa, condicional às covariáveis.
+- Quando o motivo de um processo não ter desfecho observado está ligado ao desfecho que ele teria, a suposição falha.
+- Sob o nome de "seleção" ou de "censura informativa", porém, misturam-se fenômenos diferentes, que pedem ferramentas diferentes:
+
+## Seleção e censura informativa {#modelos-duracao-rev-65}
+
+| Fenômeno | Exemplo | O que acontece |
+|---|---|---|
+| Censura administrativa | O processo estava pendente na data da coleta | O desfecho ainda virá; o tempo é maior que o observado |
+| Perda de seguimento | O processo foi redistribuído a outro tribunal ou passou a tramitar em segredo | O processo some da fonte antes da coleta |
+| Censura dependente de covariáveis observadas | Uma vara atualiza o sistema com atraso, e a vara está na base | A censura é informativa sem a covariável, e não informativa com ela |
+| Censura dependente de fatores não observados | Os casos que vão para segredo de justiça são os mais conflituosos, e a base não registra o conflito | Nenhum ajuste pelas variáveis disponíveis resolve |
+| Seleção para a população analisada | A base só tem processos de quem ajuizou a ação | A conclusão vale para os litigantes, e não para quem tinha o mesmo direito |
+| Seleção para uma etapa | Só se lê a sentença de mérito de quem chegou ao mérito | A taxa de êxito é condicional a ter chegado à etapa |
+
+## Seleção e censura informativa {#modelos-duracao-rev-66}
+
+- Diante dos processos pendentes, o impulso de quem vem da econometria é um modelo de seleção.
+- Para o processo pendente ao fim do estudo, a primeira ferramenta é outra: ele é uma observação censurada à direita, que ainda vai ter desfecho, e o que mais explica estar pendente é a idade do processo, informação que o modelo de duração já usa.
+- Isso não torna a censura automaticamente não informativa.
+- Se a coleta foi feita de uma vez, para todos os processos, numa data fixada pelo pesquisador, a censura administrativa é defensável.
+- Se há perdas de seguimento ou atrasos de atualização ligados ao processo, a validade depende de saber o que gera a censura e de ter as variáveis que a explicam.
+
+## Seleção e censura informativa {#modelos-duracao-rev-67}
+
+| Ferramenta | Pressuposto | Para quê |
+|---|---|---|
+| Modelos de duração com desfechos concorrentes | Censura independente, condicional às covariáveis do modelo | Modelo principal, quando a censura é administrativa ou explicada pelas covariáveis |
+| Ponderação pelo inverso da probabilidade de censura (IPCW) | A censura depende só de variáveis observadas, incluídas num modelo bem especificado para a probabilidade de seguir observado; todo tipo de processo tem chance positiva de seguir observado (positividade) | Corrigir censura explicada por variáveis que não entram no modelo do desfecho; viabilizar classificadores de previsão, como regressão logística ou árvores, num horizonte fixo (Robins; Finkelstein, 2000) |
+| Modelos de seleção | Uma equação para a seleção e outra para o desfecho, com erros correlacionados, e uma variável que afete a seleção, mas não o desfecho | Análise de sensibilidade para seleção por fatores não observados. O modelo clássico de Heckman (1979) foi feito para um desfecho observado só nos selecionados; levá-lo a dados de duração exige uma formulação própria e pressupostos adicionais |
+| Fragilidade compartilhada ou modelos conjuntos | Um mesmo efeito latente do caso afeta o tempo até o desfecho e o tempo até a censura (ou a seleção) | Modelar diretamente a dependência entre censura e desfecho, com pressupostos fortes sobre a forma do efeito latente |
+
+## Seleção e censura informativa {#modelos-duracao-rev-68}
+
+- A ponderação não corrige, por si só, o que não foi observado: ela redistribui o peso dos censurados para processos parecidos que seguiram sob observação, e "parecidos" só pode ser definido com as variáveis disponíveis.
+- A seleção pesa de verdade em pontos específicos do processo. A taxa de êxito entre os processos julgados no mérito é condicional a terem chegado ao mérito, e a desistência e o abandono provavelmente se concentram nos casos fracos, por razões que os dados não registram.
+
+## Seleção e censura informativa {#modelos-duracao-rev-69}
+
+- A definição da população também é uma seleção.
+- Os critérios de elegibilidade devem usar características existentes no termo inicial.
+- **Remessa a outro juízo:**
+  - Excluir quem foi remetido após a distribuição condiciona a análise a um fato futuro.
+  - Defina a população com características que já existiam na distribuição.
+    - Exemplo: domicílio fora da comarca, ainda que registrado depois.
+- Fora disso, a restrição precisa decorrer explicitamente da pergunta, e a conclusão vale só para a população restrita.
+
+## Seleção e censura informativa {#modelos-duracao-rev-70}
+
+- **Seleção anterior à distribuição:**
+  - A base observa apenas quem levou o caso ao Judiciário.
+  - A decisão de litigar depende do caso, da pessoa e do acesso a advogado.
+- Um modelo ajustado nesses processos e aplicado a quem ainda não ajuizou supõe que os dois grupos se parecem.
+- Sem dados sobre quem não litigou, como os pedidos negados na via administrativa, e sem hipóteses fortes sobre a decisão de litigar, essa diferença fica fora do alcance dos dados (ver o capítulo "Seleção dos litígios e desigualdades no sistema de justiça").
+
+## Censura intervalar {#modelos-duracao-rev-71}
+
+- **O que aparece nos movimentos:**
+  - A nomeação identifica o início da perícia.
+  - A juntada pode aparecer apenas como “Documento juntado”.
+- **Consequência:** a duração até a entrega do laudo é conhecida dentro de um intervalo.
+- Três situações parecidas precisam ser separadas:
+  - **Censura à direita:** sabe-se que o evento não ocorreu até uma data. O laudo ainda não tinha chegado na coleta.
+  - **Censura intervalar:** sabe-se que o evento ocorreu entre duas datas, mas não quando. O laudo chegou depois da nomeação do perito e antes da ordem para as partes se manifestarem.
+
+## Censura intervalar {#modelos-duracao-rev-72}
+
+- **Erro de medida ou atraso de registro:** há uma data, mas ela não é a do evento. O movimento foi lançado dias depois da juntada, ou a data registrada é a da publicação.
+
+## Censura intervalar {#modelos-duracao-rev-73}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Na base simulada, o laudo tem movimento próprio.
+- **Limites do intervalo didático, em semanas:**
+  - Esquerda: nomeação do perito.
+  - Direita: primeiro movimento que exige laudo já juntado.
+    - Exemplos: manifestação das partes, proposta de acordo, homologação ou conclusão para sentença.
+- Para simplificar, o exemplo usa só os processos que já tinham esse movimento na coleta; os demais, com perito nomeado e sem sinal do laudo, seriam censurados à direita e deveriam entrar com o limite direito em aberto (`NA`).
+- Incluí-los muda pouco os números deste exemplo, mas, numa pesquisa real, excluí-los selecionaria as perícias mais curtas.
+
+```{r}
+#| label: modelos-duracao-chunk-19
+#| echo: false
+depois_do_laudo <- c(
+  "Determinada a manifestação sobre o laudo", "Proposta de acordo juntada",
+  "Homologado o acordo", "Conclusos para sentença"
+)
+
+intervalos <- movimentos |>
+  filter(movimento == "Nomeado perito") |>
+  summarise(nomeacao = min(data), .by = processo) |>
+  inner_join(
+    movimentos |>
+      filter(movimento %in% depois_do_laudo) |>
+      summarise(sinal = min(data), .by = processo),
+    by = "processo"
+  ) |>
+  left_join(select(processos, processo, data_distribuicao, real_data_laudo), by = "processo") |>
+  mutate(
+    esquerda = floor(as.numeric(nomeacao - data_distribuicao) / 7),
+    direita = ceiling(as.numeric(sinal - data_distribuicao) / 7),
+    real = as.numeric(real_data_laudo - data_distribuicao) / 7
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-19
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Censura intervalar {#modelos-duracao-rev-74}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O estimador de Turnbull (1976) generaliza o Kaplan-Meier para intervalos (Sun, 2006).
+- No `survival`, basta informar os dois limites com `type = "interval2"`.
+
+```{r}
+#| label: modelos-duracao-chunk-20
+#| echo: false
+turnbull <- survfit(Surv(esquerda, direita, type = "interval2") ~ 1, data = intervalos)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-20
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Censura intervalar {#modelos-duracao-rev-75}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- O atalho é imputar o ponto médio do intervalo. A tabela compara as medianas com a verdade, que a simulação conhece.
+
+```{r}
+#| label: modelos-duracao-chunk-21
+#| echo: false
+medianas <- tibble(
+  metodo = c("Verdade", "Turnbull", "Ponto médio", "Limite direito"),
+  semanas = c(
+    median(intervalos$real),
+    unname(quantile(turnbull, 0.5)$quantile),
+    median((intervalos$esquerda + intervalos$direita) / 2),
+    median(intervalos$direita)
+  )
+)
+
+medianas
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-21
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Censura intervalar {#modelos-duracao-rev-76}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Censura intervalar:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-22
+#| echo: false
+med <- set_names(medianas$semanas, c("real", "turnbull", "medio", "direita"))
+stopifnot(med[["turnbull"]] < med[["real"]] - 4, med[["direita"]] > med[["real"]])
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-22
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Censura intervalar {#modelos-duracao-rev-77}
+
+- **Mediana em semanas:**
+  - Turnbull: `r num(med[["turnbull"]], 1)`.
+  - Ponto médio: `r num(med[["medio"]], 1)`.
+  - Valor real na simulação: `r num(med[["real"]], 1)`.
+- **Pressuposto do Turnbull — inspeção não informativa:**
+  - Imagine consultas agendadas de forma independente da chegada do laudo.
+  - As datas das consultas delimitam o intervalo, sem sugerir em que ponto dele o laudo chegou.
+
+## Censura intervalar {#modelos-duracao-rev-78}
+
+- Aqui, o limite direito não é uma consulta de agenda.
+- Ele é provocado pelo próprio laudo: o juiz manda as partes se manifestarem porque o laudo chegou. O limite direito é a data do laudo mais um atraso de reação do cartório.
+- **Limite observado:** $R=T+D$.
+  - $T$: data real do laudo.
+  - $D$: atraso até o movimento seguinte, registrado em $R$.
+- **Por que o estimador fica para trás:**
+  - O evento ocorre perto do limite direito, e o esquerdo pode estar longe.
+  - Distribuir a probabilidade pelo intervalo inteiro puxa a estimativa para datas anteriores.
+
+## Censura intervalar {#modelos-duracao-rev-79}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- Uma saída aproximada é medir o atraso $D$ onde a data exata é conhecida.
+- Basta uma subamostra em que a data do laudo seja lida na própria peça, por exemplo no carimbo de protocolo do PDF.
+- No código abaixo, a data verdadeira vem da coluna `real_data_laudo`, que só a simulação tem; numa pesquisa real, ela teria de ser extraída manualmente ou por um procedimento validado.
+- Com o atraso típico, corrige-se o limite direito.
+
+```{r}
+#| label: modelos-duracao-chunk-23
+#| echo: false
+set.seed(2026)
+validacao <- intervalos |>
+  slice_sample(n = 200)
+
+atraso <- median(validacao$direita - validacao$real)
+
+c(
+  atraso_semanas = atraso,
+  mediana_corrigida = median(intervalos$direita - atraso),
+  verdade = median(intervalos$real)
+)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-23
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Censura intervalar {#modelos-duracao-rev-80}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Censura intervalar:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-24
+#| echo: false
+stopifnot(abs(median(intervalos$direita - atraso) - median(intervalos$real)) < 1.5)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-24
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Censura intervalar {#modelos-duracao-rev-81}
+
+- A mediana corrigida fica próxima da verdade. A correção, porém, é uma aproximação, e não uma solução geral.
+- Ela subtrai de todos os processos o mesmo atraso, a mediana da subamostra, e só funciona bem se o atraso for parecido entre os processos e se a subamostra representar o mecanismo de atraso da base inteira.
+- **Em dados reais, o atraso pode variar:**
+  - Por vara, período, tipo de processo ou sistema processual.
+  - Estratifique a subamostra ou estime o atraso em cada grupo.
+- **Incerteza:** a mediana estimada do atraso afeta a mediana corrigida. Repita o sorteio para observar essa variação.
+- Por fim, corrigir um limite observado é diferente de ajustar um modelo formal para o processo de observação, que trataria $T$ e $D$ conjuntamente e daria a incerteza da estimativa de forma coerente.
+
+## Censura intervalar {#modelos-duracao-rev-82}
+
+- A subamostra também serve para medir quanto as regras que deduzem o intervalo acertam: se a data exata cai dentro do intervalo, qual a largura dos intervalos e qual dos movimentos genéricos era o laudo.
+- Os pacotes `icenReg` e `interval` oferecem modelos de regressão e testes para censura intervalar, e o `msm` trata modelos de fases observados em datas de inspeção.
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-83}
+
+- As características mais informativas de um processo estão nas peças: o tipo de pedido, a prova que acompanha a inicial, a conclusão do laudo.
+- Ler as peças tem custo, mesmo com modelos de linguagem, porque o acesso aos autos é limitado e a leitura precisa ser validada (capítulo "Análise de conteúdo de textos jurídicos"). O desenho da amostra decide que perguntas sobre o tempo podem ser respondidas.
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-84}
+
+- **O desenho depende de três escolhas:**
+  1. Quantidade a estimar.
+  2. Forma de sortear os processos.
+  3. Pesos usados na análise.
+- - No quadro, tempo e desfecho estão disponíveis para toda a base. A característica extraída das peças é a variável cara.
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-85}
+
+| Desenho | Como se faz | Com a análise adequada, permite | Limite |
+|---|---|---|---|
+| Coorte com pendentes | Sorteiam-se processos distribuídos, decididos ou não | Incidência acumulada e modelos de duração com a característica, ponderando pelo inverso da probabilidade de sorteio se ela variar | Só a precisão, que depende do tamanho da amostra |
+| Todos os decididos | Lêem-se os processos com desfecho até a coleta | Descrever os decididos | Em geral, não permite estimar a incidência na população de distribuídos: a característica falta justamente nos pendentes, que não são uma amostra aleatória dos processos |
+| Caso-controle pelo desfecho | Sorteiam-se processos de cada desfecho, sem atenção ao tempo | Associações entre a característica e o tipo de desfecho, com reponderação | Sem informação sobre o tempo, não estima taxas nem incidências acumuladas |
+| Caso-controle aninhado | Para cada processo com o desfecho, sorteiam-se controles entre os pendentes naquele momento (amostragem pelo conjunto em risco) | Razões de taxas do modelo de Cox para o desfecho, com menos leituras | Os controles são sorteados para um desfecho específico; reutilizá-los para outro desfecho exige análise ponderada própria |
+| Caso-coorte | Subcoorte sorteada da coorte inteira, mais todos os casos do desfecho de interesse, com pesos | Modelos de duração para o desfecho, com menos leituras; a mesma subcoorte pode servir de referência para vários desfechos, acrescentando os casos de cada um | Exige pesos e variância apropriados; a economia é grande quando o desfecho é raro e pequena quando é comum |
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-86}
+
+- O desenho de coorte é o mais simples para a análise de duração: a característica existe para quem teve e para quem não teve desfecho, com o mesmo critério de seleção.
+- Os desenhos de caso-controle aninhado e de caso-coorte (Prentice, 1986) economizam leituras sem abrir mão do tempo, ao custo de uma análise mais trabalhosa.
+- Nos dois, a economia depende de o desfecho de interesse ser relativamente raro; na base, em que êxito, improcedência e extinção são todos frequentes, a coorte simples é a escolha natural.
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-87}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Objetivo** — Ler 600 petições para registrar se a inicial veio instruída.
+- **Seleção reproduzível:**
+  1. Calcule o hash MD5 do número de cada processo elegível.
+  2. Ordene os processos pelo hash e selecione os 600 menores.
+  3. Registre algoritmo, universo, data de extração e tamanho da amostra.
+- **Condições e cuidados:**
+  - Defina universo e regra antes de examinar os dados. A seleção se comporta como aleatória se o hash produzir uma ordenação pseudoaleatória.
+  - Para manter a regra estável num universo que cresce, fixe um limiar de hash.
+
+```{r}
+#| label: modelos-duracao-chunk-25
+#| echo: false
+amostra <- base |>
+  mutate(hash = cli::hash_md5(processo)) |>
+  slice_min(hash, n = 600)
+
+incidencia_12 <- function(dados) {
+  fit <- survfit(Surv(meses, desfecho_3) ~ inicial_instruida, data = dados)
+  summary(fit, times = 12)$pstate[, 2]
+}
+
+tibble(
+  inicial_instruida = c(FALSE, TRUE),
+  base_inteira = incidencia_12(base),
+  amostra_de_coorte = incidencia_12(amostra)
+) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-25
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-88}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Amostragem para variáveis caras:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-26
+#| echo: false
+inc_base <- incidencia_12(base)
+inc_amostra <- incidencia_12(amostra)
+stopifnot(all(abs(inc_base - inc_amostra) < 0.06))
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-26
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Amostragem para variáveis caras {#modelos-duracao-rev-89}
+
+- **Amostra de 600 processos (15% da coorte):**
+  - Nesta simulação, as estimativas ficaram perto das incidências aos 12 meses de cada grupo.
+  - Com dois grupos, o erro-padrão é de alguns pontos percentuais.
+  - Em aplicação real, reporte os intervalos de confiança de `summary(survfit(...))`.
+- Uma amostra de caso-controle pelo desfecho, de mesmo tamanho, não permitiria calcular incidência alguma, e uma amostra só de decididos não teria a característica para os pendentes.
+
+## Fases com covariáveis {#modelos-duracao-rev-90}
+
+- **Onde a Vara D é mais lenta?**
+  - Compare o ritmo da chegada do laudo, da extinção e da sentença após o laudo.
+  - Cada passagem tem sua própria taxa básica e seus próprios coeficientes.
+
+```{mermaid}
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 24}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+    I[Fase inicial] -->|1:2| L[Laudo juntado]
+    I -->|1:6| X((Extinto))
+    L -->|2:3| A((Acordo))
+    L -->|2:4| PR((Procedente))
+    L -->|2:5| IM((Improcedente))
+```
+
+## Fases com covariáveis {#modelos-duracao-rev-92}
+
+- Os números nas setas são os códigos das passagens que o `coxph()` atribui, pela ordem dos estados no fator: 1 é a fase inicial, 2 o laudo, 3 a 6 os desfechos.
+- Na base, essas são as únicas passagens observadas; não há acordo nem sentença sem laudo, nem extinção depois dele.
+
+## Fases com covariáveis {#modelos-duracao-rev-93}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Até dois trechos por processo:**
+  - Da distribuição ao laudo, ou até o fim se não houver laudo.
+  - Do laudo ao fim, quando houver um segundo trecho.
+- **Como o modelo lê cada trecho:**
+  - `estado` registra o destino. O primeiro nível, `pendente`, indica censura.
+  - O `id` liga os trechos ordenados, sem lacunas ou sobreposições.
+- **Verificações antes de interpretar:**
+  - Confira `cox_fases$transitions`.
+  - Aplique uma regra explícita aos empates. Nesta base, cinco trechos de duração zero foram retirados.
+
+```{r}
+#| label: modelos-duracao-chunk-27
+#| echo: false
+trechos_fases <- bind_rows(
+  com_laudo |>
+    transmute(
+      processo, vara, inicio = 0,
+      fim = coalesce(t_laudo, meses),
+      estado = if_else(is.na(t_laudo), desfecho, "laudo")
+    ),
+  com_laudo |>
+    filter(!is.na(t_laudo)) |>
+    transmute(processo, vara, inicio = t_laudo, fim = meses, estado = desfecho)
+) |>
+  filter(fim > inicio) |>
+  mutate(estado = factor(
+    estado,
+    levels = c("pendente", "laudo", "acordo", "procedente", "improcedente", "extinto")
+  ))
+
+cox_fases <- coxph(Surv(inicio, fim, estado) ~ vara, data = trechos_fases, id = processo)
+
+tibble(
+  passagem = names(coef(cox_fases)),
+  razao = exp(coef(cox_fases))
+) |>
+  filter(str_detect(passagem, "Vara D")) |>
+  mutate(
+    passagem = str_remove(passagem, "varaVara D_") |>
+      str_replace_all(c("1:2" = "inicial → laudo", "1:6" = "inicial → extinto",
+                        "2:3" = "laudo → acordo", "2:4" = "laudo → procedente",
+                        "2:5" = "laudo → improcedente")),
+    razao = round(razao, 2)
+  )
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-27
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Fases com covariáveis {#modelos-duracao-rev-94}
+
+:::::: {.columns}
+::::: {.column width="65%"}
+:::: {.resultado-projecao}
+
+- **Fases com covariáveis:** acompanhe o cálculo e a saída.
+
+```{r}
+#| label: modelos-duracao-chunk-28
+#| echo: false
+rf <- exp(coef(cox_fases))
+stopifnot(rf[["varaVara D_2:4"]] < 0.5, rf[["varaVara D_2:5"]] < 0.5, rf[["varaVara D_1:2"]] > 0.8)
+```
+
+::::
+:::::
+
+::::: {.column width="35%"}
+:::: {.codigo-projecao}
+
+**Código em R**
+
+```{r}
+#| ref.label: modelos-duracao-chunk-28
+#| eval: false
+#| echo: true
+```
+
+::::
+:::::
+::::::
+
+## Fases com covariáveis {#modelos-duracao-rev-95}
+
+- **Onde a Vara D é mais lenta?**
+  - Até o laudo: ritmo próximo ao da Vara A.
+  - Para a sentença após o laudo: cerca de um terço do ritmo da Vara A.
+- O modelo de fases localiza em que passagem a diferença aparece.
+
+## Fases com covariáveis {#modelos-duracao-rev-96}
+
+- **Como ler a razão de 0,3 para laudo → procedente:**
+  - Grupo em risco: processos com laudo juntado e ainda sem desfecho.
+  - Comparação: ritmo de procedência na Vara D em relação à Vara A.
+  - A duração total depende da combinação das taxas de todas as passagens.
+- Para traduzir o modelo em durações ou probabilidades de estar em cada fase, é preciso combinar as taxas de todas as passagens, o que o `survfit()` faz a partir de um `coxph()` multiestado para um perfil de covariáveis escolhido.
+
+## Atividade {#modelos-duracao-rev-97}
+
+- A atividade usa a base simulada.
+- Cada item indica a pergunta, o modelo, o que verificar, o que interpretar e uma limitação a reconhecer.
+1. **Cox.** Pergunta: processos de maior valor terminam em outro ritmo? Ajuste o modelo de Cox para qualquer desfecho com a faixa do valor da causa como única covariável. Verifique a proporcionalidade com `cox.zph()` e o gráfico dos resíduos. Interprete a razão de taxas em termos de ritmo entre pendentes. A razão muda antes e depois do quarto mês? Que comparação ela não autoriza?
+
+## Atividade {#modelos-duracao-rev-98}
+
+2. **Tempo imortal.** Pergunta: processos com perito terminam mais depressa? Repita a comparação da seção sobre covariáveis no tempo usando a nomeação do perito, primeiro como variável fixa ("teve perito") e depois como dependente do tempo. A variável fixa aumenta ou diminui a taxa de desfecho? Explique pela linha do tempo. Mesmo na versão correta, por que a razão não é o efeito da perícia?
+
+## Atividade {#modelos-duracao-rev-99}
+
+3. **Dois modelos.** Pergunta: a inicial instruída se associa à extinção? Ajuste o Cox por desfecho e o Fine-Gray para a extinção. Interprete cada coeficiente com o seu conjunto em risco. Os dois apontam na mesma direção? Se não, explique o mecanismo, conferindo nas curvas de incidência acumulada.
+4. **Fragilidade.** Pergunta: quanto os peritos diferem entre si? Ajuste o modelo com fragilidade do perito excluindo os processos sem perito e compare a variância com a do texto. Que processos foram excluídos? A população do modelo mudou? Por que a variância não mede a qualidade dos peritos?
+
+## Atividade {#modelos-duracao-rev-100}
+
+5. **Censura intervalar.** Pergunta: quanto a correção do atraso depende do tamanho da subamostra de validação? Refaça a correção com subamostras de 50, 100 e 400 processos, repetindo cada sorteio 100 vezes. A partir de que tamanho a mediana corrigida se estabiliza? Que suposição sobre o atraso continua necessária, qualquer que seja o tamanho?
+6. **Amostragem.** Pergunta: o que uma amostra pelo desfecho permite saber sobre a inicial instruída? Sorteie uma amostra de caso-controle com 300 processos com êxito e 300 com improcedência. Que pergunta ela responde, e qual não responde? Compare com a amostra de coorte do texto.
+
+## Síntese {#modelos-duracao-rev-101}
+
+- Cada família de modelos responde a uma pergunta.
+- **Como comparar o ritmo com o modelo de Cox:**
+  - Leia a razão de taxas entre processos pendentes, com as demais características iguais.
+  - Verifique a proporcionalidade com teste e gráfico.
+  - Se a razão variar, considere estratificação, divisão em períodos ou coeficiente dependente do tempo.
+
+## Síntese {#modelos-duracao-rev-102}
+
+- **Como tratar o que se sabe no meio do processo?** Pelo momento em que a característica passa a ser conhecida e pelo mecanismo que a determina.
+- Uma característica que surge no meio do processo, como o laudo, entra como covariável dependente do tempo, sob pena de viés do tempo imortal; a correção do tempo não resolve, porém, a seleção e a confusão que acompanham essa característica.
+
+## Síntese {#modelos-duracao-rev-103}
+
+- **Com que velocidade e com que probabilidade acontece cada desfecho?** O Cox por desfecho modela a taxa de um desfecho entre os que ainda não tiveram nenhum; o Fine-Gray, a taxa de subdistribuição ligada à incidência acumulada.
+- Os coeficientes não são comparáveis entre si; a discordância é uma pista sobre o mecanismo, e o Fine-Gray depende do modelo para a censura.
+- **Quanto os peritos ou juízos diferem, além do que as covariáveis explicam?** A fragilidade, que estima essa heterogeneidade com encolhimento, sem identificar a sua origem nem medir a qualidade de ninguém.
+
+## Síntese {#modelos-duracao-rev-104}
+
+- **Quando a observação falha:**
+  - Distinga censura informativa, perda de seguimento e seleção.
+  - Para censura intervalar, verifique como o intervalo foi formado.
+    - Se o evento dispara o limite, uma subamostra com a data exata ajuda a estimar o atraso e corrigir o limite.
+
+## Síntese {#modelos-duracao-rev-105}
+
+- **Que processos ler?** Características extraídas das peças só servem à análise de duração se lidas numa amostra que preserve o tempo: a coorte com pendentes ou, com análise ponderada, o caso-coorte e o caso-controle aninhado.
+- **Em que etapa está a diferença?** O modelo de fases com covariáveis, com coeficientes próprios de cada passagem.
+- Em todos os casos, o modelo estima associações condicionais.
+- Atribuir uma diferença à vara, ao perito ou ao laudo depende do desenho que gerou os dados, e não do modelo escolhido.
+
+## Referências {#modelos-duracao-rev-106}
+
+- Austin, P. C.; Lee, D. S.; Fine, J. P.
+- Introduction to the analysis of survival data in the presence of competing risks. *Circulation*, v. 133, n. 6, p. 601-609, 2016. <https://doi.org/10.1161/CIRCULATIONAHA.115.017719>
+- Cox, D. R.
+- Regression models and life-tables. *Journal of the Royal Statistical Society: Series B (Methodological)*, v. 34, n. 2, p. 187-202, 1972. <https://doi.org/10.1111/j.2517-6161.1972.tb00899.x>
+
+## Referências {#modelos-duracao-rev-107}
+
+- Fine, J. P.; Gray, R. J. A proportional hazards model for the subdistribution of a competing risk. *Journal of the American Statistical Association*, v. 94, n. 446, p. 496-509, 1999. <https://doi.org/10.1080/01621459.1999.10474144>
+- Heckman, J. J.
+- Sample selection bias as a specification error. *Econometrica*, v. 47, n. 1, p. 153-161, 1979. <https://doi.org/10.2307/1912352>
+- Hernán, M. A. The hazards of hazard ratios. *Epidemiology*, v. 21, n. 1, p. 13-15, 2010. <https://doi.org/10.1097/EDE.0b013e3181c1ea43>
+
+## Referências {#modelos-duracao-rev-108}
+
+- Latouche, A.; Allignol, A.; Beyersmann, J.; Labopin, M.; Fine, J. P. A competing risks analysis should report results on all cause-specific hazards and cumulative incidence functions. *Journal of Clinical Epidemiology*, v. 66, n. 6, p. 648-653, 2013. <https://doi.org/10.1016/j.jclinepi.2012.09.017>
+- Lau, B.; Cole, S. R.; Gange, S. J.
+- Competing risk regression models for epidemiologic data. *American Journal of Epidemiology*, v. 170, n. 2, p. 244-256, 2009. <https://doi.org/10.1093/aje/kwp107>
+
+## Referências {#modelos-duracao-rev-109}
+
+- Prentice, R. L. A case-cohort design for epidemiologic cohort studies and disease prevention trials. *Biometrika*, v. 73, n. 1, p. 1-11, 1986. <https://doi.org/10.1093/biomet/73.1.1>
+- Robins, J. M.; Finkelstein, D. M.
+- Correcting for noncompliance and dependent censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW) log-rank tests. *Biometrics*, v. 56, n. 3, p. 779-788, 2000. <https://doi.org/10.1111/j.0006-341X.2000.00779.x>
+- Suissa, S.
+- Immortal time bias in pharmacoepidemiology. *American Journal of Epidemiology*, v. 167, n. 4, p. 492-499, 2008. <https://doi.org/10.1093/aje/kwm324>
+
+## Referências {#modelos-duracao-rev-110}
+
+- Sun, J. *The statistical analysis of interval-censored failure time data*. New York: Springer, 2006.
+- Therneau, T. M.; Grambsch, P. M. *Modeling survival data: extending the Cox model*.
+- New York: Springer, 2000. <https://doi.org/10.1007/978-1-4757-3294-8>
+- Turnbull, B. W.
+- The empirical distribution function with arbitrarily grouped, censored and truncated data. *Journal of the Royal Statistical Society: Series B (Methodological)*, v. 38, n. 3, p. 290-295, 1976. <https://doi.org/10.1111/j.2517-6161.1976.tb01597.x>

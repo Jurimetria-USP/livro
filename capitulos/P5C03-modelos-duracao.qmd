@@ -730,3 +730,7 @@ Em todos os casos, o modelo estima associações condicionais. Atribuir uma dife
 - Sun, J. *The statistical analysis of interval-censored failure time data*. New York: Springer, 2006.
 - Therneau, T. M.; Grambsch, P. M. *Modeling survival data: extending the Cox model*. New York: Springer, 2000. <https://doi.org/10.1007/978-1-4757-3294-8>
 - Turnbull, B. W. The empirical distribution function with arbitrarily grouped, censored and truncated data. *Journal of the Royal Statistical Society: Series B (Methodological)*, v. 38, n. 3, p. 290-295, 1976. <https://doi.org/10.1111/j.2517-6161.1976.tb01597.x>
+
+## Slides do capítulo
+
+[Ver os slides](../slides/explicacao-fenomeno/modelos-duracao/index.html){.btn .btn-primary target="_blank"}

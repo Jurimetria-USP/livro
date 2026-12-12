@@ -28,3 +28,30 @@ format:
     title-slide-attributes:
       data-background-color: "#071739"
 
+author:
+  - name: Alexandre Nicolella
+    email: nicolella@usp.br
+    affiliations:
+      - name: Universidade de São Paulo
+  - name: José de Jesus Filho
+    email: jjesusfilho@gmail.com
+    affiliations:
+      - name: "PUC - SP"
+include-after-body:
+  text: |
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const joseName = [...document.querySelectorAll('#title-slide .quarto-title-author-name')]
+        .find(name => name.textContent.trim() === 'José de Jesus Filho');
+      if (joseName) {
+        joseName.insertAdjacentHTML('afterend', '<span style="display:flex;justify-content:center;gap:0.7em;margin:0.35em 0;font-size:0.42em"><a href="https://orcid.org/0000-0001-7415-7383" aria-label="ORCID" style="color:white;background:#52751c;border-radius:50%;padding:0.15em 0.28em">iD</a><a href="https://lattes.cnpq.br/5319480871817875" aria-label="Currículo Lattes" style="color:white;background:#345b7e;border-radius:0.2em;padding:0.15em 0.35em">Lattes</a><a href="https://github.com/jjesusfilho" aria-label="GitHub" style="color:white;background:#30363d;border-radius:0.2em;padding:0.15em 0.35em">GitHub</a></span>');
+      }
+      const affiliation = document.querySelector('#title-slide .quarto-title-author .quarto-title-affiliation');
+      if (affiliation) {
+        affiliation.insertAdjacentHTML('beforeend', '<span style="display:block;font-size:0.85em">Departamento de Economia - RP</span>');
+      }
+      const titleAuthor = document.querySelector('#title-slide .quarto-title-author-name');
+      if (!titleAuthor) return;
+        titleAuthor.insertAdjacentHTML('afterend', '<span style="display:flex;justify-content:center;gap:0.7em;margin:0.35em 0;font-size:0.42em"><a href="https://orcid.org/0000-0002-1006-6527" aria-label="ORCID" title="ORCID" style="color:white;background:#52751c;border-radius:50%;padding:0.15em 0.28em">iD</a><a href="https://lattes.cnpq.br/1375868138002604" aria-label="Currículo Lattes" title="Currículo Lattes" style="color:white;background:#345b7e;border-radius:0.2em;padding:0.15em 0.35em">Lattes</a><a href="https://github.com/anicolella" aria-label="GitHub" title="GitHub" style="color:white;background:#30363d;border-radius:0.2em;padding:0.15em 0.35em">GitHub</a></span>');
+    });
+    </script>
